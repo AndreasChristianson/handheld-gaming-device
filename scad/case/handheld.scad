@@ -509,7 +509,7 @@ module lid_outer()
         lid_outer_body();
         union() {
             lid_text3d();
-            translate([W/2, D - 13, lid_z1]) provenance(w = 110, h = 10, mode = "inlay");
+            translate([W/2, 17, lid_z1]) provenance(w = 110, h = 10, mode = "inlay");
         }
     }
 
