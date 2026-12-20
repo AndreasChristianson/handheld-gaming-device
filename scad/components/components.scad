@@ -5,13 +5,13 @@
 include <msp3223_display.scad>
 include <mini_joystick.scad>
 include <hw394_esp32.scad>
-include <power_bank.scad>
+include <battery_shield.scad>
 display_standalone  = false;
 joystick_standalone = false;
 esp32_standalone    = false;
-bank_standalone     = false;
+shield_standalone   = false;
 
 msp3223_display();
 translate([0, -60, 0]) mini_joystick();
 translate([110, 0, 0]) hw394_esp32();
-translate([110, -50, 11]) power_bank();
+translate([110, -60, 0]) battery_shield();

@@ -5,7 +5,7 @@ A 3D-printed clamshell case (3DS-style) for a homemade ESP32 handheld:
 - **Display:** 3.2" IPS TFT, SPI, 240×320, capacitive touch (LCDwiki MSP3223, ILI9341V + FT6336U)
 - **MCU:** ESP32-WROOM-32D dev board (HW-394, USB-C)
 - **Controller:** NULLLAB Mini Joystick: thumbstick + A/B/X/Y over I²C (PH2.0 connector)
-- **Power:** tube USB power bank (USB-A out, USB-C in)
+- **Power:** "18650 Battery Shield V3": one 18650 cell on a charger/boost board (micro-USB in, 5 V out)
 - **Extras:** lid switch (Omron SS-5GL), buzzer, NeoPixel status light, 2 coin vibration motors
 
 The controller lives in a removable **sled**. Docked, it sits flush in the base, held by
@@ -16,7 +16,7 @@ small wired gamepad on a 6-wire Dupont extension.
 |---|---|---|
 | ![open](docs/img/open.png) | ![sled out](docs/img/undocked.png) | ![shut](docs/img/closed.png) |
 
-Shut: 172 × 91 × 47 mm. The lid stops at about 165°.
+Shut: 172 × 100 × 48 mm. The lid stops at about 165°.
 
 ## Layout
 
@@ -59,11 +59,14 @@ at 0–160°, and fails on any overlap or zero-thickness skin.
 
 | Qty | Item | Where |
 |---|---|---|
-| 18 | M3 heat-set insert, 5 mm OD × 4 mm | base top (7), lid inner (6), lid knuckles (2), sled tray (1), sled cover (2) |
-| 14 | M3 × 6 | base bottom → top (7), lid outer → inner (6), controller stick-end hole → tray (1, from the top) |
-| 1 + 1 | M3 × 10, M3 × 14 | sled, from below: controller's other hole → cover; tongue column → cover |
+| 20 | M3 heat-set insert, 5 mm OD × 4 mm | base top (7), lid inner (6), lid knuckles (2), sled cover tongue post (1), battery standoffs in the base bottom (4) |
+| 2 | M4 heat-set insert, 6.3 mm OD (5.6 mm pilot), ≤ 6 mm long | sled tray (stick end), sled cover post |
+| 17 | M3 × 6 | base bottom → top (7), lid outer → inner (6), battery shield → standoffs (4, from the top) |
+| 1 + 1 | M4 × 6, M4 × 12 | controller: stick-end hole → tray (from the top); other hole → cover (from below) |
+| 1 | M3 × 14 | sled tongue column → cover, from below |
 | 2 | M3 × 20 | hinge pins, from the ends |
-| 2 + 4 | M2 × 8, M2 × 5 self-tapping | lid switch; ESP32 |
+| 4 | M3 × 8 | ESP32 → standoffs under the deck, from below; they cut their own thread in 2.6 mm pilots |
+| 2 | M2 × 8 self-tapping | lid switch |
 | 8 | 6 × 3 mm magnet | sled bottom + bay floor (glue in, mind the polarity) |
 | 4 | 5 × 1.5 mm magnet | lid latch: deck front corners + lid face |
 | 1 + 1 | 1×6 2.54 mm male header, 1×6 female header | dock: male in the sled tongue (pins down), female in the bay sleeve |
@@ -75,11 +78,15 @@ at 0–160°, and fails on any overlap or zero-thickness skin.
 
 ## Wiring
 
-- **Power + lid switch:** cut the bank's USB-A → USB-C cable. Keep the USB-A end in the bank.
-  Run red (5 V) through the SS-5GL's **C** and **NC** terminals to the ESP32 **VIN** pin, and
-  black to **GND**. Shutting the lid presses the switch and opens NC, which cuts the power. The
-  ESP32's own USB-C faces the front-right opening for programming. The bank's USB-C charging
-  port faces the right-side opening, so it charges while shut.
+- **Power + lid switch:** solder two wires to one of the shield's **5V / GND** pad pairs (the
+  USB-A socket stays unused). Run 5V through the SS-5GL's **C** and **NC** terminals to the
+  ESP32 **VIN** pin, and GND to an ESP32 **GND** pin. Shutting the lid presses the switch and
+  opens NC, which cuts the power. Leave the shield's own slide switch **ON**; it is inside the
+  case.
+- **Charging:** the shield's micro-USB faces the notch at the bottom of the right wall, at the
+  back. A normal micro-USB cable goes in through the notch; the device runs while it charges.
+- **Programming:** the ESP32's USB-C faces the front-right opening. Shut the lid first (or pull
+  the cell) so VIN and USB aren't both powered.
 - **Dock (suggested order, sled header and bay socket the same):** 1 GND, 2 3V3, 3 SDA,
   4 SCL, 5 motor +, 6 motor −. The controller's PH2.0 cable goes to pins 1–4. Both motors go
   in parallel on 5–6, low-side switched by a transistor with a flyback diode; don't drive them
@@ -96,3 +103,5 @@ These come from photos or datasheet drawings, not calipers. They are marked `(es
   stick tilt (sets the 32 mm hole around it)
 - display: LCD offset along the board (`disp_lcd_x0`), header position
 - ESP32: mounting-hole positions, BOOT/EN button positions
+- battery shield: holder position on the board, USB-A overhang, slide-switch position,
+  height of the parts on the back (the standoffs are 4 mm tall)
