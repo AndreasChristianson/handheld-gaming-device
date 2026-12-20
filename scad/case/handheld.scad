@@ -631,6 +631,8 @@ if (part == "assembly") {
     if (fit_i < 0 || fit_i == 7) intersection() { lid_parts(); controller_placed(); }
     if (fit_i < 0 || fit_i == 8) intersection() { base_parts(); plunger(); }
     if (fit_i < 0 || fit_i == 9) intersection() { base_parts(); controller_placed(); }
+} else if (prov_part == "tag" && !(part == "base_bottom" || part == "lid_outer" || part == "sled_tray")) {
+    // untagged part: nothing in render.sh's tag pass (meshes aren't byte-identical run to run)
 } else if (part == "base_top") {
     translate([0, 0, H_b]) rotate([180, 0, 0]) base_top();
 } else if (part == "base_bottom") {
