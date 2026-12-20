@@ -1,0 +1,648 @@
+// handheld.scad
+// 3DS-style clamshell case for the ESP32 handheld.
+//
+// Base: controller sled bay (front), power bank (back), ESP32 (right wing),
+//       buzzer + NeoPixel + lid switch (left wing).
+// Lid:  3.2" screen right of centre; a cup left of it takes the joystick cap when shut.
+// Sled: the controller screws into a tray + cover (a small gamepad on its own). Screws:
+//       M3x6 from the top through the PCB's stick-end hole into an insert in the tray;
+//       M3x10 from below through the other PCB hole into an insert in the cover post;
+//       M3x14 from below through the tongue column into the cover. The sled drops
+//       into the bay, 4 magnet pairs hold it, and a 1x6 2.54 mm header in its tongue plugs
+//       into a socket in the bay floor. Undocked, a 6-wire Dupont extension joins the two.
+//
+// World frame (case shut): X = across (left to right), Y = depth (0 = front edge, hinge at
+// the back), Z = up (0 = base bottom). The lid opens about the hinge axis [*, hinge_y, H_b].
+//
+// part = "assembly" | "base_top" | "base_bottom" | "lid_inner" | "lid_outer"
+//      | "sled_tray" | "sled_cover" | "plunger" | "collide" | "fit"
+// Print parts come out in print orientation.
+// Render: scad/case/render_all.sh (uses scad/render.sh for the provenance tags).
+
+include <../components/msp3223_display.scad>
+include <../components/mini_joystick.scad>
+include <../components/hw394_esp32.scad>
+include <../components/power_bank.scad>
+include <../components/ss5gl_switch.scad>
+include <../lib/provenance.scad>
+display_standalone  = false;
+joystick_standalone = false;
+esp32_standalone    = false;
+bank_standalone     = false;
+ss5gl_standalone    = false;
+
+part       = "assembly";
+open_angle = 150;   // assembly / collide: lid angle, 0 = shut
+fit_i      = -1;    // fit: which check, -1 = all
+sled_lift  = 0;     // assembly: lift the sled (and controller) out of the bay by this much
+lid_text   = "JOE";
+lid_font   = "Arial Rounded MT Bold";
+$fn = 48;
+
+/* ================= Parameters ================= */
+
+// overall
+W       = 172;     // X
+D       = 86.5;    // Y, box depth; the hinge knuckles stand out behind it
+H_b     = 31;      // base height (deck top)
+H_l     = 16;      // lid height
+R_c     = 8;       // plan corner radius
+ch      = 1.2;     // outer edge chamfer
+wall    = 2.4;
+deck_t  = 2.0;
+plate_t = 2.0;     // base bottom plate
+lid_skin    = 1.2; // lid inner face, in front of the screen glass
+lid_plate_t = 2.0; // lid outer plate
+
+// fasteners
+m3_clear  = 3.4;
+m3_head_d = 6.2;
+insert_d  = 4.1;   // heat-set pilot for 5 mm OD M3 inserts
+insert_depth = 6;  // 4 mm insert + room for melt
+m2_pilot  = 1.8;   // M2 self-tapping into plastic
+
+// controller + sled
+btn_recess  = 0.3;    // button tops below the deck
+sled_wall   = 2.0;
+sled_clr    = 0.4;    // PCB to tray wall
+bay_clr     = 0.3;    // sled to bay
+sled_floor_t = 4.4;
+sled_standoff = 3.0;  // PCB bottom above the tray floor (back parts are 2.5)
+cover_t     = 2.0;
+tongue      = [[30, 38], [70, 54]];   // controller frame: houses the plug and dock header
+tongue_post = [35, 49.5];             // cover screw column, clear of the PH2.0 plug
+tongue_post_z = 22;                   // tray column top / cover post bottom
+stick_hole_d = 32;    // cap sweep at full tilt (est. 20 deg about a pivot 5 mm above the PCB)
+btn_hole_d  = ctl_btn_cap_d + 1.4;
+motor_d = 10;  motor_t = 3.8;
+motors  = [[20, 20], [70, 20]];       // controller frame, under the round ends
+mag_d = 6;     mag_t = 3;             // sled magnets (6 x 3)
+sled_mags = [[20, 7], [20, 33], [70, 7], [70, 33]];
+mag_recess = 0.6;                     // sled magnets sit this far up: softer pull
+
+// dock: 1x6 male header in the tongue, 1x6 female socket in the bay floor
+dock_c      = [58.5, 47];             // controller frame, header runs along X
+hdr_n       = 6;
+hdr_len     = hdr_n * 2.54;
+hdr_body    = 2.54;
+hdr_pin_dn  = 6.0;                    // male pins below the plastic
+sock_h      = 8.5;
+sock_wall   = 1.0;
+sock_clr    = 0.1;
+dock_plate_t = 1.0;
+
+// lid magnets (5 x 1.5)
+lmag_d = 5;  lmag_t = 1.5;
+lid_mags = [[12, 10], [W - 12, 10]];
+
+// stick cup in the lid
+cup_d    = ctl_cap_d + 3.3;
+cup_wall = 1.6;
+
+// hinge
+kn_r   = 6;
+kn_clr = 6.4;     // static clearance around the other part's knuckles
+kn_sweep = 8.9;   // clearance for the knuckle teardrops as the lid turns
+kn_gap = 0.4;
+hinge_y = D - wall/2;
+hinge_z = H_b;
+// [x0, x1, owner]  B = base, L = lid
+knuckles = [[3, 24, "B"], [24.4, 99.6, "L"], [100, 112, "B"], [112.4, 147.6, "L"], [148, 169, "B"]];
+cable_bore_d = 7;
+hinge_screw_head_depth = 6;    // M3x20: through the base knuckle, 0.6 past the insert in the lid knuckle
+
+// ESP32: pins down, Dupont plugs under it
+esp_bend = 3;
+esp_x1   = 163.3;        // right edge of the board (its EN/VIN pin row)
+
+// power bank
+bank_clr = 0.4;
+bank_plug_room = bank_a_plug[2] + 12;   // straight USB-A plug + cable bend
+
+// left wing
+buzzer_c = [19, 40];  buzzer_d = 12;  buzzer_h = 8.5;
+pixel_c  = [19, 16];  pixel_pcb_d = 10;  pixel_window_d = 3;   // X, Z on the front wall
+ss_x0 = 8;            // SS-5GL lever hinge end
+plunger_d = 5;  plunger_collar_d = 8;  plunger_collar_t = 1.5;
+ss_press = 7.8;       // lever pressed to this above the hole line (OP 8.8 +- 0.8, OT 1.0)
+
+/* ================= Derived ================= */
+split_y   = D - wall;            // back wall goes with the bottom/outer parts
+deck_z0   = H_b - deck_t;
+lid_z1    = H_b + H_l;
+lid_split = lid_z1 - lid_plate_t;
+
+ctl_o   = [W/2 - ctl_len/2, 5.7];
+ctl_z0  = H_b - btn_recess - ctl_btn_top_z;   // controller PCB bottom
+sled_z0 = ctl_z0 - sled_standoff - sled_floor_t;
+cover_z0 = H_b - cover_t;
+stick_xy = ctl_o + ctl_stick_c;
+
+dock_pocket_top = sled_z0 + 6.1;
+hdr_z0   = dock_pocket_top + dock_plate_t;    // male header plastic bottom
+sock_top = dock_pocket_top - 0.1;
+sock_z0  = sock_top - sock_h;
+sleeve_top = sock_top - 0.5;
+sleeve_od = [hdr_len + 2*(sock_clr + sock_wall), hdr_body + 2*(sock_clr + sock_wall)];
+dock_pocket = sleeve_od + [0.5, 0.5];
+assert(hdr_z0 - hdr_pin_dn < sock_top - 4.5, "dock pins engage the socket less than 4.5 mm");
+
+bank_y  = ctl_o[1] + tongue[1][1] + bay_clr + 1.2 + bank_clr + bank_d/2;
+bank_z  = plate_t + bank_clr + bank_d/2;
+bank_x1 = W - wall - bank_plug_room;   // port end
+bank_x0 = bank_x1 - bank_l;
+bank_c_zc = bank_z + bank_c_z;
+assert(bank_y + bank_d/2 + bank_clr <= split_y, "power bank hits the back wall");
+assert(bank_z + bank_d/2 < deck_z0 - 4, "no room above the bank for the hinge wires");
+
+esp_z0  = plate_t + esp_bend + dupont_len + esp_hdr_body_h;   // PCB bottom
+esp_y0  = wall + esp_usb_over;                                // USB-end PCB edge
+function esp_xy(p) = [esp_x1 - p[1], esp_y0 + p[0]];
+esp_usb_xz = [esp_x1 - esp_w/2, esp_z0 + esp_pcb_t + esp_usb[2]/2];
+esp_usb_open = [13, 7.5];
+assert(esp_usb_xz[1] + esp_usb_open[1]/2 < H_b - ch - 0.3, "ESP32 USB-C opening breaks the deck edge");
+
+ss_y0 = bank_y - 7;   // switch body side face
+ss_zh = deck_z0 - plunger_collar_t - ss_fp;           // hole line: lever tip rests on the plunger collar
+plunger_xy = [ss_x0 + ss_tip_x - 2.5, ss_y0 + ss_t/2];
+plunger_len = H_b - (ss_zh + ss_press);              // shaft + collar
+plunger_free = ss_fp - ss_press;                      // proud of the deck with the lid open
+
+scr_x0 = stick_xy[0] + cup_d/2 + cup_wall + 0.3 + 1.2 + 0.2;   // display PCB, far edge
+scr_y1 = D/2 + disp_pcb_w/2;                                   // display Y = 0 edge maps here
+scr_zt = H_b + lid_skin + disp_front_z;                        // PCB back face
+function scr_xy(p) = [scr_x0 + p[0], scr_y1 - p[1]];
+win = [disp_va[0] + 1, disp_va[1] + 1];
+win_c = [scr_x0 + disp_lens_x0 + disp_va_x0 + disp_va[0]/2, D/2];
+assert(scr_x0 + disp_pcb_l + 0.2 <= W - wall, "display does not fit beside the stick cup");
+
+// [x, y, d]: the front-right one is slim to clear the ESP32
+base_bosses = [[7, 7, 8], [7, 50, 8], [7, 79, 8], [34, 79, 8], [W - 6.5, 82, 8], [W - 7, 60, 8], [W - 5, 6.2, 6.5]];
+lid_bosses  = [[7, 7], [W - 7, 7], [7, 76], [W - 7, 76], [86, 6], [61, 76]];
+boss_d = 8;
+
+bank_ribs_x = [52, 92];
+
+echo(str("Case: ", W, " x ", D + kn_r - wall/2, " x ", H_b + H_l, " mm shut; plunger ", plunger_len,
+         " long, ", plunger_free, " proud; ESP32 USB-C centre z ", esp_usb_xz[1]));
+
+/* ================= Helpers ================= */
+module rrect(s, r) offset(r) offset(delta = -r) square(s);
+module outline2d() rrect([W, D], R_c);
+module box(p0, p1) translate(p0) cube(p1 - p0);
+
+module chamfer_prism(z0, z1, chb, cht)
+    hull() {
+        translate([0, 0, z0]) linear_extrude(0.01) offset(delta = -chb) outline2d();
+        translate([0, 0, z0 + chb]) linear_extrude(z1 - z0 - chb - cht) outline2d();
+        translate([0, 0, z1 - 0.01]) linear_extrude(0.01) offset(delta = -cht) outline2d();
+    }
+
+// rounded rectangle in the XZ plane through a wall at y0..y1, centred on c = [x, z]
+module xz_slot(c, s, r, y0, y1)
+    translate([c[0], y1, c[1]]) rotate([90, 0, 0]) linear_extrude(y1 - y0)
+        offset(r) square([s[0] - 2*r, s[1] - 2*r], center = true);
+// same in the YZ plane through a wall at x0..x1, centred on c = [y, z]
+module yz_slot(c, s, r, x0, x1)
+    translate([x0, c[0], c[1]]) rotate([90, 0, 90]) linear_extrude(x1 - x0)
+        offset(r) square([s[0] - 2*r, s[1] - 2*r], center = true);
+
+// controller-frame 2D -> world
+module at_ctl() translate([ctl_o[0], ctl_o[1], 0]) children();
+
+// sled outline, controller frame
+module sled2d()
+    union() {
+        offset(r = sled_clr + sled_wall) ctl_outline2d();
+        translate(tongue[0]) rrect(tongue[1] - tongue[0], 3);
+    }
+
+// along the hinge axis from x0 to x1
+module axis_cyl(x0, x1, r) translate([x0, hinge_y, hinge_z]) rotate([0, 90, 0]) cylinder(r = r, h = x1 - x0);
+
+// knuckle: cylinder plus a 45 deg teardrop toward its own part (dir = -1 base, +1 lid)
+module knuckle(x0, x1, dir)
+    translate([x0, 0, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0)
+        translate([hinge_y, hinge_z]) hull() {
+            circle(r = kn_r);
+            translate([0, dir * kn_r * sqrt(2)]) square(0.01, center = true);
+        }
+
+// the other part's knuckles, plus the strips past the end knuckles (both parts clear
+// those, so the back walls don't meet there as the lid turns)
+module knuckle_cut(owner, r, grow = kn_gap) {
+    for (k = knuckles) if (k[2] == owner) axis_cyl(k[0] - grow, k[1] + grow, r);
+    axis_cyl(-1, knuckles[0][0] - grow, r);
+    axis_cyl(knuckles[len(knuckles) - 1][1] + grow, W + 1, r);
+}
+
+// interior of a shell part, for clipping bosses/ribs so they only merge into the walls
+module interior(z0, z1, e = 0.01) translate([0, 0, z0]) linear_extrude(z1 - z0)
+    intersection() { offset(delta = -wall + e) outline2d(); square([W, split_y]); }
+
+module knuckle_bodies(owner, dir, grow = 0)
+    for (k = knuckles) if (k[2] == owner)
+        if (grow == 0) knuckle(k[0], k[1], dir);
+        else minkowski() { knuckle(k[0], k[1], dir); cube(2 * grow, center = true); }
+
+module lid_rot(a) translate([0, hinge_y, hinge_z]) rotate([-a, 0, 0]) translate([0, -hinge_y, -hinge_z]) children();
+
+/* ================= Components in place ================= */
+module controller_placed() at_ctl() translate([0, 0, ctl_z0]) mini_joystick(plug = true);
+
+// header pins trimmed to 2 mm past the spacer: wires solder straight on
+module display_placed() translate([scr_x0, scr_y1, scr_zt]) rotate([180, 0, 0]) msp3223_display(plugs = false, pin_len = disp_hdr_body_h + 2);
+
+module esp32_placed() translate([esp_x1, esp_y0, esp_z0]) rotate([0, 0, 90]) hw394_esp32(plugs = true, bend = esp_bend);
+
+module bank_placed() translate([bank_x1, bank_y, bank_z]) rotate([0, 0, 180]) power_bank(plugs = true);
+
+module ss5gl_placed(pressed = false)
+    translate([ss_x0, ss_y0, ss_zh]) ss5gl(pressed ? ss_press : undef);
+
+module buzzer_placed() color("#111") translate([buzzer_c[0], buzzer_c[1], deck_z0 - buzzer_h]) cylinder(d = buzzer_d, h = buzzer_h);
+
+module pixel_placed() color("White") translate([pixel_c[0], wall + 0.2, pixel_c[1]]) rotate([-90, 0, 0]) cylinder(d = pixel_pcb_d, h = 1.6);
+
+module dock_parts() {
+    // female socket in the base
+    color("#111") translate([ctl_o[0] + dock_c[0] - hdr_len/2, ctl_o[1] + dock_c[1] - hdr_body/2, sock_z0])
+        cube([hdr_len, hdr_body, sock_h]);
+}
+
+/* ================= Shells ================= */
+// The split parts are cut from the solid prism and hollowed with a cavity that overshoots
+// every open side: a cavity face lying on a split plane leaves a zero-thickness skin.
+
+// cavity footprint, opened out through the back between the corner arcs
+module cavity2d() {
+    offset(delta = -wall) outline2d();
+    translate([R_c, split_y - 3]) square([W - 2*R_c, wall + 4]);
+}
+
+// solid prism pieces: plate/back strip of the bottom and outer parts
+module prism_part(z0, z1, p0, p1) intersection() { chamfer_prism(z0, z1, ch, ch); box(p0, p1); }
+
+/* ================= Base: top shell ================= */
+module base_top() {
+    difference() {
+        union() {
+            difference() {
+                prism_part(0, H_b, [-1, -1, plate_t], [W + 1, split_y, H_b + 1]);
+                translate([0, 0, plate_t - 1]) linear_extrude(deck_z0 - plate_t + 1) cavity2d();
+            }
+            intersection() { base_top_features(); interior(plate_t, H_b); }
+        }
+        base_top_cuts();
+    }
+}
+
+module base_top_features() {
+            // bay walls
+            translate([0, 0, sled_z0 + 0.1]) linear_extrude(deck_z0 - sled_z0 - 0.1 + 0.01)
+                at_ctl() difference() { offset(r = bay_clr + 1.2) sled2d(); offset(r = bay_clr) sled2d(); }
+            // screw bosses (inserts from below)
+            for (p = base_bosses) translate([p[0], p[1], plate_t + 2]) cylinder(d = p[2], h = deck_z0 - plate_t - 2 + 0.01);
+            // ESP32 standoffs
+            for (h = esp_holes) let (p = esp_xy(h))
+                translate([p[0], p[1], esp_z0 + esp_pcb_t]) cylinder(d = 4.4, h = deck_z0 - esp_z0 - esp_pcb_t + 0.01);
+            // buzzer sleeve
+            translate([buzzer_c[0], buzzer_c[1], deck_z0 - buzzer_h - 0.5]) cylinder(d = buzzer_d + 2.8, h = buzzer_h + 0.5 + 0.01);
+            // NeoPixel locating ring on the front wall
+            translate([pixel_c[0], wall - 0.01, pixel_c[1]]) rotate([-90, 0, 0]) cylinder(d = pixel_pcb_d + 2.6, h = 1.8);
+            // lid switch rib, plunger guide boss
+            box([ss_x0 - 2, ss_y0 + ss_t, ss_zh - 5], [ss_x0 + ss_l + 2, ss_y0 + ss_t + 1.8, deck_z0 + 0.01]);
+            // lid magnet bosses
+            for (p = lid_mags) translate([p[0], p[1], deck_z0 - 1.5]) cylinder(d = lmag_d + 3, h = 1.51);
+            // power bank hold-down ribs
+            for (x = bank_ribs_x) difference() {
+                box([x - 1, bank_y - 9, bank_z + bank_d/2 + 0.3], [x + 1, bank_y + 9, deck_z0 + 0.01]);
+                translate([x - 2, bank_y, bank_z]) rotate([0, 90, 0]) cylinder(r = bank_d/2 + 0.3, h = 4);
+            }
+}
+
+module base_top_cuts() {
+        // sled bay
+        translate([0, 0, sled_z0]) linear_extrude(H_b) at_ctl() offset(r = bay_clr) sled2d();
+        // finger notch at the front of the sled
+        hull() for (x = [-8, 8]) translate([W/2 + x, -1, H_b - 4]) rotate([-90, 0, 0]) cylinder(r = 3, h = ctl_o[1] + 2);
+        translate([W/2 - 11, -1, H_b - 4]) cube([22, ctl_o[1] + 2, 10]);
+        // ESP32 USB-C
+        xz_slot(esp_usb_xz, esp_usb_open, 1.5, -1, wall + 1);
+        // power bank USB-C (charging) through the right wall
+        yz_slot([bank_y, bank_c_zc], [bank_c_plug[0] + 1, bank_c_plug[1] + 1], 2, W - wall - 1, W + 1);
+        // screw inserts
+        for (p = base_bosses) translate([p[0], p[1], plate_t]) cylinder(d = insert_d, h = 2 + insert_depth);
+        // ESP32 M2 pilots
+        for (h = esp_holes) let (p = esp_xy(h)) translate([p[0], p[1], esp_z0]) cylinder(d = m2_pilot, h = 5);
+        // buzzer pocket + grille
+        translate([buzzer_c[0], buzzer_c[1], deck_z0 - buzzer_h - 1]) cylinder(d = buzzer_d + 0.3, h = buzzer_h + 1);
+        for (a = [0 : 60 : 359], r = [0, 3.2]) if (r > 0 || a == 0)
+            translate([buzzer_c[0] + r*cos(a), buzzer_c[1] + r*sin(a), deck_z0 - 1]) cylinder(d = 1.6, h = deck_t + 2);
+        // NeoPixel pocket + window
+        translate([pixel_c[0], wall, pixel_c[1]]) rotate([-90, 0, 0]) cylinder(d = pixel_pcb_d + 0.4, h = 2);
+        translate([pixel_c[0], -1, pixel_c[1]]) rotate([-90, 0, 0]) cylinder(d = pixel_window_d, h = wall + 2);
+        // lid switch: M2 pilots through the rib, plunger hole
+        for (x = ss_hole_xs) translate([ss_x0 + x, ss_y0 + ss_t - 0.01, ss_zh]) rotate([-90, 0, 0]) cylinder(d = m2_pilot, h = 3);
+        translate([plunger_xy[0], plunger_xy[1], deck_z0 - 1]) cylinder(d = plunger_d + 0.4, h = deck_t + 2);
+        translate([plunger_xy[0], plunger_xy[1], H_b - plunger_len - 0.5]) cylinder(d = plunger_collar_d + 0.8, h = plunger_len);
+        // lid magnets
+        for (p = lid_mags) translate([p[0], p[1], H_b - lmag_t - 0.2]) cylinder(d = lmag_d + 0.3, h = 2);
+        // hinge: lid knuckles + the base knuckles (they belong to the bottom part)
+        knuckle_cut("L", kn_clr);
+        knuckle_bodies("B", -1, grow = 0.2);
+}
+
+/* ================= Base: bottom plate + back wall + hinge ================= */
+module sled_rim2d() difference() { offset(delta = -0.4) sled2d(); offset(delta = -2.0) sled2d(); }
+
+module base_bottom_body() {
+    difference() {
+        union() {
+            prism_part(0, H_b, [-1, -1, -1], [W + 1, D + 1, plate_t]);
+            prism_part(0, H_b, [-1, split_y, -1], [W + 1, D + 1, H_b + 1]);
+            knuckle_bodies("B", -1);
+            // alignment lip inside the top shell's walls
+            translate([0, 0, plate_t - 0.01]) linear_extrude(1.5)
+                difference() { offset(delta = -wall - 0.3) outline2d(); offset(delta = -wall - 1.5) outline2d(); }
+            // cups under the top shell's screw bosses
+            intersection() {
+                for (p = base_bosses) translate([p[0], p[1], 0]) cylinder(d = p[2], h = plate_t + 2);
+                interior(0, plate_t + 2, -0.05);
+            }
+            // sled rim and magnet bosses
+            translate([0, 0, plate_t - 0.01]) linear_extrude(sled_z0 - plate_t + 0.01) at_ctl() difference() {
+                sled_rim2d();
+                // wire notches: left and right ends, behind the tongue
+                translate([-10, 12]) square([12, 8]);
+                translate([ctl_len - 2, 12]) square([12, 8]);
+            }
+            for (m = sled_mags) at_ctl() translate([m[0], m[1], plate_t - 0.01]) cylinder(d = mag_d + 3, h = sled_z0 - plate_t + 0.01);
+            // dock socket sleeve
+            at_ctl() translate([dock_c[0], dock_c[1], (plate_t + sleeve_top)/2 - 0.01])
+                difference() {
+                    cube([sleeve_od[0], sleeve_od[1], sleeve_top - plate_t + 0.02], center = true);
+                    cube([hdr_len + 2*sock_clr, hdr_body + 2*sock_clr, 100], center = true);
+                }
+            // power bank saddles and end stop
+            for (x = bank_ribs_x) difference() {
+                box([x - 3, bank_y - 10.5, plate_t - 0.01], [x + 3, bank_y + 10.5, bank_z - 2]);
+                translate([x - 4, bank_y, bank_z]) rotate([0, 90, 0]) cylinder(r = bank_d/2 + 0.2, h = 8);
+            }
+            box([bank_x0 - 1.6, bank_y - 7, plate_t - 0.01], [bank_x0 - 0.4, bank_y + 7, bank_z]);
+            // USB-C charging tunnel rails
+            for (s = [-1, 1]) let (y = bank_y + s * (bank_c_plug[0]/2 + 0.8))
+                box([bank_x1 + 0.5, y - 0.6, plate_t - 0.01], [s > 0 ? W - 12 : W - wall, y + 0.6, bank_c_zc + bank_c_plug[1]/2 + 0.6]);
+        }
+        // knuckle sweep of the lid's knuckles through the back wall
+        knuckle_cut("L", kn_sweep);
+        // hinge screws: counterbore + clearance through the outer base knuckles
+        axis_cyl(knuckles[0][0] - 1, knuckles[0][0] + hinge_screw_head_depth, m3_head_d/2);
+        axis_cyl(knuckles[0][0] - 1, knuckles[0][1] + 1, m3_clear/2);
+        axis_cyl(knuckles[4][1] - hinge_screw_head_depth, knuckles[4][1] + 1, m3_head_d/2);
+        axis_cyl(knuckles[4][0] - 1, knuckles[4][1] + 1, m3_clear/2);
+        // cable: bore in the middle base knuckle, opening into the base under the deck
+        axis_cyl(knuckles[2][0] + 2, knuckles[2][1] + 0.01, cable_bore_d/2);
+        box([knuckles[2][0] + 2, hinge_y - kn_r - 1, deck_z0 - 3.5], [knuckles[2][1] - 2, hinge_y, deck_z0]);
+        // screws into the top shell
+        for (p = base_bosses) {
+            translate([p[0], p[1], -1]) cylinder(d = m3_clear, h = plate_t + 4);
+            translate([p[0], p[1], -1]) cylinder(d = m3_head_d, h = 1 + 3);
+        }
+        // sled magnets
+        for (m = sled_mags) at_ctl() translate([m[0], m[1], sled_z0 - mag_t - 0.1]) cylinder(d = mag_d + 0.2, h = mag_t + 1);
+        // sleeve: wire exit at the bottom, socket ledges at the ends stay
+        at_ctl() translate([dock_c[0] - hdr_len/2 + 0.7, dock_c[1] - 5, plate_t - 0.01]) cube([hdr_len - 1.4, 10, sock_z0 - plate_t]);
+    }
+}
+
+module base_bottom()
+    with_provenance() {
+        base_bottom_body();
+        translate([W/2, 34, 0]) rotate([0, 180, 0]) provenance(w = 110, h = 26, mode = "inlay");
+    }
+
+/* ================= Lid ================= */
+module screen_frame2d()
+    difference() {
+        translate([scr_x0 - 0.2 - 1.2, D/2 - disp_lens_w/2 - 0.2 - 1.2]) square([disp_pcb_l + 0.4 + 2.4, disp_lens_w + 0.4 + 2.4]);
+        translate([scr_x0 - 0.2, D/2 - disp_lens_w/2 - 0.2]) square([disp_pcb_l + 0.4 + 10, disp_lens_w + 0.4]);
+    }
+
+module lid_inner() {
+    difference() {
+        union() {
+            difference() {
+                prism_part(H_b, lid_z1, [-1, -1, H_b - 1], [W + 1, split_y, lid_split]);
+                translate([0, 0, H_b + lid_skin]) linear_extrude(H_l) cavity2d();
+            }
+            // stick cup
+            translate([stick_xy[0], stick_xy[1], H_b]) cylinder(d = cup_d + 2*cup_wall, h = lid_split - H_b);
+            // screen locating frame
+            translate([0, 0, H_b + lid_skin - 0.01]) linear_extrude(scr_zt - 0.3 - H_b - lid_skin) intersection() {
+                screen_frame2d();
+                offset(delta = -wall + 0.01) outline2d();
+            }
+            // screw bosses (inserts from above)
+            for (p = lid_bosses) translate([p[0], p[1], H_b]) cylinder(d = boss_d, h = lid_split - 2 - H_b);
+            // magnet bosses
+            for (p = lid_mags) translate([p[0], p[1], H_b]) cylinder(d = lmag_d + 3, h = lid_skin + 1);
+        }
+        translate([stick_xy[0], stick_xy[1], H_b - 1]) cylinder(d = cup_d, h = H_l);
+        // screen window, 45 deg chamfer out to the face
+        hull() {
+            translate([win_c[0], win_c[1], H_b + lid_skin]) cube([win[0], win[1], 0.02], center = true);
+            translate([win_c[0], win_c[1], H_b - 0.01]) cube([win[0] + 2*lid_skin, win[1] + 2*lid_skin, 0.02], center = true);
+        }
+        translate([win_c[0] - win[0]/2, win_c[1] - win[1]/2, H_b - 1]) cube([win[0], win[1], lid_skin + 2]);
+        for (p = lid_bosses) translate([p[0], p[1], lid_split - 2 - insert_depth]) cylinder(d = insert_d, h = insert_depth + 1);
+        for (p = lid_mags) translate([p[0], p[1], H_b - 0.01]) cylinder(d = lmag_d + 0.3, h = lmag_t + 0.2);
+        // hinge
+        knuckle_cut("B", kn_clr);
+        knuckle_bodies("L", 1, grow = 0.2);
+    }
+}
+
+module lid_outer_body() {
+    difference() {
+        union() {
+            prism_part(H_b, lid_z1, [-1, -1, lid_split], [W + 1, D + 1, lid_z1 + 1]);
+            prism_part(H_b, lid_z1, [-1, split_y, H_b - 1], [W + 1, D + 1, lid_z1 + 1]);
+            knuckle_bodies("L", 1);
+            // alignment lip inside the inner part's walls
+            translate([0, 0, lid_split - 1.5]) linear_extrude(1.51)
+                difference() { offset(delta = -wall - 0.3) outline2d(); offset(delta = -wall - 1.5) outline2d(); }
+            // cups over the inner part's bosses
+            intersection() {
+                for (p = lid_bosses) translate([p[0], p[1], lid_split - 2]) cylinder(d = boss_d, h = lid_plate_t + 2);
+                interior(lid_split - 2, lid_z1, -0.05);
+            }
+            // posts pressing the display PCB at its holes, pegs into the holes
+            for (h = disp_holes) let (p = scr_xy(h)) translate([p[0], p[1], 0]) {
+                translate([0, 0, scr_zt + 0.1]) cylinder(d = 6, h = lid_split - scr_zt - 0.1 + 0.01);
+                translate([0, 0, scr_zt - 1.2]) cylinder(d = disp_hole_d - 0.4, h = 1.4);
+            }
+        }
+        knuckle_cut("B", kn_sweep);
+        // hinge screw inserts at the outer ends of the lid knuckles, screw clearance past them
+        axis_cyl(knuckles[1][0] - 0.01, knuckles[1][0] + insert_depth, insert_d/2);
+        axis_cyl(knuckles[1][0], knuckles[1][0] + insert_depth + 4, m3_clear/2);
+        axis_cyl(knuckles[3][1] - insert_depth, knuckles[3][1] + 0.01, insert_d/2);
+        axis_cyl(knuckles[3][1] - insert_depth - 4, knuckles[3][1], m3_clear/2);
+        // cable bore into the lid
+        axis_cyl(knuckles[3][0] - 0.01, knuckles[3][0] + 10, cable_bore_d/2);
+        box([knuckles[3][0] + 1.5, hinge_y - kn_r - 1, H_b + lid_skin + 0.2], [knuckles[3][0] + 8.5, hinge_y, H_b + lid_skin + 6]);
+        // screws into the inner part
+        for (p = lid_bosses) {
+            translate([p[0], p[1], lid_split - 3]) cylinder(d = m3_clear, h = 10);
+            translate([p[0], p[1], lid_z1 - 3]) cylinder(d = m3_head_d, h = 4);
+        }
+    }
+}
+
+module lid_text3d()
+    translate([W/2 + 10, D/2 + 2, lid_z1 - prov_depth]) linear_extrude(prov_depth + 0.01)
+        text(lid_text, size = 22, font = lid_font, halign = "center", valign = "center");
+
+module lid_outer()
+    with_provenance() {
+        lid_outer_body();
+        union() {
+            lid_text3d();
+            translate([W/2, D - 13, lid_z1]) provenance(w = 110, h = 10, mode = "inlay");
+        }
+    }
+
+/* ================= Sled ================= */
+module sled_tray_body() {
+    difference() {
+        union() {
+            // floor + walls up to the cover
+            difference() {
+                translate([0, 0, sled_z0]) linear_extrude(cover_z0 - sled_z0) sled2d();
+                translate([0, 0, sled_z0 + sled_floor_t]) linear_extrude(H_b) offset(delta = -sled_wall) sled2d();
+            }
+            // PCB edge ledge + standoffs at the holes
+            translate([0, 0, sled_z0 + sled_floor_t - 0.01]) linear_extrude(sled_standoff + 0.01) intersection() {
+                difference() { offset(r = sled_clr + 0.01) ctl_outline2d(); offset(delta = -0.8) ctl_outline2d(); }
+                offset(delta = -sled_wall + 0.01) sled2d();
+            }
+            for (x = ctl_hole_xs) translate([x, ctl_hole_y, sled_z0 + sled_floor_t - 0.01]) cylinder(d = 7.6, h = sled_standoff + 0.01);
+            translate([tongue_post[0], tongue_post[1], sled_z0 + 1]) cylinder(d = 6.5, h = tongue_post_z - sled_z0 - 1);
+            // dock pocket walls + header plate
+            translate([dock_c[0], dock_c[1], (sled_z0 + hdr_z0)/2])
+                cube([dock_pocket[0] + 2.4, dock_pocket[1] + 2.4, hdr_z0 - sled_z0], center = true);
+        }
+        // stick-end hole: M3 from the top into an insert; the other hole and the tongue
+        // column: M3 from below into the cover
+        translate([ctl_hole_xs[0], ctl_hole_y, ctl_z0 - insert_depth]) cylinder(d = insert_d, h = insert_depth + 0.01);
+        for (p = [[ctl_hole_xs[1], ctl_hole_y], tongue_post]) translate([p[0], p[1], sled_z0 - 1]) {
+            cylinder(d = m3_clear, h = 30);
+            cylinder(d = m3_head_d, h = 1 + 3.2);
+        }
+        // coin motors (from above), magnets (from below)
+        for (m = motors) translate([m[0], m[1], sled_z0 + sled_floor_t - motor_t - 0.1]) cylinder(d = motor_d + 0.6, h = motor_t + 1);
+        for (m = sled_mags) translate([m[0], m[1], sled_z0 - 1]) cylinder(d = mag_d + 0.2, h = 1 + mag_t + mag_recess);
+        // dock: pocket for the base sleeve, slot for the header pins
+        translate([dock_c[0], dock_c[1], sled_z0 - 1]) linear_extrude(dock_pocket_top - sled_z0 + 1) square(dock_pocket, center = true);
+        hull() {   // lead-in chamfer
+            translate([dock_c[0], dock_c[1], sled_z0 - 0.01]) linear_extrude(0.01) offset(delta = 0.8) square(dock_pocket, center = true);
+            translate([dock_c[0], dock_c[1], sled_z0 + 0.8]) linear_extrude(0.01) square(dock_pocket, center = true);
+        }
+        translate([dock_c[0], dock_c[1], dock_pocket_top - 0.01]) linear_extrude(dock_plate_t + 0.02) square([hdr_len + 0.4, 1.2], center = true);
+    }
+}
+
+module sled_tray()
+    with_provenance() {
+        sled_tray_body();
+        translate([45, 20, sled_z0]) rotate([0, 180, 0]) provenance(w = 38, h = 15, mode = "inlay", fields = "sha", sha_len = 6);
+    }
+
+module sled_cover() {
+    difference() {
+        union() {
+            // top edge: 0.8 mm chamfer in 0.2 mm steps (the outline is concave, so no hull)
+            for (i = [0 : 4]) translate([0, 0, cover_z0]) linear_extrude(cover_t - 0.8 + 0.2*i) offset(delta = -0.2*i) sled2d();
+            // lip into the tray
+            translate([0, 0, cover_z0 - 2]) linear_extrude(2.01)
+                difference() { offset(delta = -sled_wall - 0.2) sled2d(); offset(delta = -sled_wall - 1.4) sled2d(); }
+            // posts: onto the PCB at its button-end hole, onto the tongue column (inside the tray walls)
+            intersection() {
+                union() {
+                    translate([ctl_hole_xs[1], ctl_hole_y, ctl_z0 + ctl_pcb_t]) cylinder(d = 7.6, h = cover_z0 - ctl_z0 - ctl_pcb_t + 0.01);
+                    translate([tongue_post[0], tongue_post[1], tongue_post_z + 0.1]) cylinder(d = 6.5, h = cover_z0 - tongue_post_z - 0.1 + 0.01);
+                }
+                translate([0, 0, sled_z0]) linear_extrude(H_b) offset(delta = -sled_wall - 0.1) sled2d();
+            }
+        }
+        translate([ctl_stick_c[0], ctl_stick_c[1], cover_z0 - 3]) cylinder(d = stick_hole_d, h = 10);
+        for (p = ctl_btn_pos) translate([p[0], p[1], cover_z0 - 3]) cylinder(d = btn_hole_d, h = 10);
+        translate([ctl_hole_xs[1], ctl_hole_y, ctl_z0 + ctl_pcb_t - 0.01]) cylinder(d = insert_d, h = insert_depth);
+        translate([tongue_post[0], tongue_post[1], tongue_post_z + 0.09]) cylinder(d = insert_d, h = insert_depth);
+    }
+}
+
+module plunger()
+    translate([plunger_xy[0], plunger_xy[1], 0]) {
+        translate([0, 0, H_b - plunger_len]) cylinder(d = plunger_collar_d, h = plunger_collar_t);
+        translate([0, 0, H_b - plunger_len]) cylinder(d = plunger_d, h = plunger_len - 1);
+        translate([0, 0, H_b - 1]) cylinder(d1 = plunger_d, d2 = plunger_d - 2, h = 1);
+    }
+
+/* ================= Assembly / checks ================= */
+module base_parts() { base_top(); base_bottom_body(); }
+module lid_parts()  { lid_inner(); lid_outer_body(); }
+
+module components_base() {
+    esp32_placed(); bank_placed(); ss5gl_placed(); buzzer_placed(); pixel_placed(); dock_parts();
+}
+
+if (part == "assembly") {
+    color("SlateGray") base_top();
+    color("DimGray") base_bottom_body();
+    translate([0, 0, sled_lift]) {
+        color("DarkSlateBlue") at_ctl() sled_tray_body();
+        color("MidnightBlue") at_ctl() sled_cover();
+        controller_placed();
+    }
+    color("Orange") translate([0, 0, open_angle > 0 ? plunger_free : 0]) plunger();
+    components_base();
+    lid_rot(open_angle) {
+        color("SlateGray") lid_inner();
+        color("DimGray") lid_outer_body();
+        color("White") lid_text3d();
+        display_placed();
+    }
+} else if (part == "collide") {
+    // must render empty: lid against base at open_angle, and every part against the parts it
+    // moves past or sits next to
+    intersection() { base_parts(); lid_rot(open_angle) lid_parts(); }
+} else if (part == "fit") {
+    // each must render empty: parts against each other and against the components
+    // (fit_i selects one, -1 = all)
+    if (fit_i < 0 || fit_i == 0) intersection() { base_top(); base_bottom_body(); }
+    if (fit_i < 0 || fit_i == 1) intersection() { lid_inner(); lid_outer_body(); }
+    if (fit_i < 0 || fit_i == 2) intersection() { at_ctl() { sled_tray_body(); sled_cover(); } base_parts(); }
+    if (fit_i < 0 || fit_i == 3) intersection() { at_ctl() sled_tray_body(); at_ctl() sled_cover(); }
+    if (fit_i < 0 || fit_i == 4) intersection() { base_parts(); components_base(); }
+    if (fit_i < 0 || fit_i == 5) intersection() { at_ctl() { sled_tray_body(); sled_cover(); } controller_placed(); }
+    if (fit_i < 0 || fit_i == 6) intersection() { lid_parts(); display_placed(); }
+    if (fit_i < 0 || fit_i == 7) intersection() { lid_parts(); controller_placed(); }
+    if (fit_i < 0 || fit_i == 8) intersection() { base_parts(); plunger(); }
+    if (fit_i < 0 || fit_i == 9) intersection() { base_parts(); controller_placed(); }
+} else if (part == "base_top") {
+    translate([0, 0, H_b]) rotate([180, 0, 0]) base_top();
+} else if (part == "base_bottom") {
+    base_bottom();
+} else if (part == "lid_inner") {
+    translate([0, 0, -H_b]) lid_inner();
+} else if (part == "lid_outer") {
+    translate([0, 0, lid_z1]) rotate([180, 0, 0]) lid_outer();
+} else if (part == "sled_tray") {
+    translate([0, 0, -sled_z0]) sled_tray();
+} else if (part == "sled_cover") {
+    translate([0, 0, H_b]) rotate([180, 0, 0]) sled_cover();
+} else if (part == "plunger") {
+    translate([-plunger_xy[0], -plunger_xy[1], plunger_len - H_b]) plunger();
+}

@@ -29,18 +29,18 @@ esp_pins   = 15;
 esp_row_gap = 25.4;               // (est) 1" between the pin rows
 esp_pin_x0  = 8.0;                // (est) first pin from the USB edge
 esp_hdr_body_h = 2.5;
-esp_btns   = [[3.8, 5.0], [3.8, 23.3]];   // (est) EN, BOOT, beside the USB-C
+esp_btns   = [[6.5, 5.5], [6.5, 22.8]];   // (est) EN, BOOT, inboard of the USB-C
 
 /* ---------- Derived ---------- */
 esp_top_h   = max(esp_usb[2], esp_mod[2]);
 esp_pin_len = esp_total_h - esp_pcb_t - esp_top_h;   // below the PCB
 esp_row_y   = [(esp_w - esp_row_gap)/2, (esp_w + esp_row_gap)/2];
 esp_usb_c   = [-esp_usb_over, esp_w/2, esp_pcb_t + esp_usb[2]/2];   // mouth centre
-esp_dupont_z = -(esp_hdr_body_h + dupont_len + dupont_bend);
+function esp_dupont_z(bend = dupont_bend) = -(esp_hdr_body_h + dupont_len + bend);
 esp_holes   = [for (x = [esp_hole_inset, esp_l - esp_hole_inset], y = [esp_hole_inset, esp_w - esp_hole_inset]) [x, y]];
 
 /* ---------- Model ---------- */
-module hw394_esp32(plugs = true) {
+module hw394_esp32(plugs = true, bend = dupont_bend) {
     color("#1b1b1b") difference() {
         cube([esp_l, esp_w, esp_pcb_t]);
         for (p = esp_holes) translate([p[0], p[1], -1]) cylinder(d = esp_hole_d, h = esp_pcb_t + 2);
@@ -55,7 +55,7 @@ module hw394_esp32(plugs = true) {
         color("Gold") for (i = [0 : esp_pins - 1])
             translate([esp_pin_x0 + i*2.54 - 0.32, y - 0.32, -esp_pin_len]) cube([0.64, 0.64, esp_pin_len + esp_pcb_t]);
         if (plugs) color("DimGray", 0.5)
-            translate([esp_pin_x0 - 1.27, y - 1.27, esp_dupont_z]) cube([esp_pins * 2.54, 2.54, -esp_dupont_z - esp_hdr_body_h]);
+            translate([esp_pin_x0 - 1.27, y - 1.27, esp_dupont_z(bend)]) cube([esp_pins * 2.54, 2.54, -esp_dupont_z(bend) - esp_hdr_body_h]);
     }
 }
 

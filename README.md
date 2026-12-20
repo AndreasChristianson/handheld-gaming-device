@@ -4,17 +4,95 @@ A 3D-printed clamshell case (3DS-style) for a homemade ESP32 handheld:
 
 - **Display:** 3.2" IPS TFT, SPI, 240×320, capacitive touch (LCDwiki MSP3223, ILI9341V + FT6336U)
 - **MCU:** ESP32-WROOM-32D dev board (HW-394, USB-C)
-- **Controller:** NULLLAB Mini Joystick — thumbstick + A/B/X/Y over I²C (PH2.0 connector)
-- **Power:** rechargeable USB power bank
+- **Controller:** NULLLAB Mini Joystick: thumbstick + A/B/X/Y over I²C (PH2.0 connector)
+- **Power:** tube USB power bank (USB-A out, USB-C in)
+- **Extras:** lid switch (Omron SS-5GL), buzzer, NeoPixel status light, 2 coin vibration motors
 
-The controller is meant to be removable: it snaps into the bottom half of the case,
-or comes out and runs on its cable.
+The controller lives in a removable **sled**. Docked, it sits flush in the base, held by
+magnets, and a pin header in the sled plugs into a socket in the bay. Pulled out, it is a
+small wired gamepad on a 6-wire Dupont extension.
+
+| Open | Sled out | Shut |
+|---|---|---|
+| ![open](docs/img/open.png) | ![sled out](docs/img/undocked.png) | ![shut](docs/img/closed.png) |
+
+Shut: 172 × 91 × 47 mm. The lid stops at about 165°.
 
 ## Layout
 
 ```
-scad/     # OpenSCAD sources: component models and case parts (shared code in scad/lib/)
+scad/
+  components/   reference models of the parts (from datasheets + calipers)
+  case/         handheld.scad (all case parts), check.py, render_all.sh
+  lib/          provenance tags, Dupont plug sizes
+  render.sh     render one part with its provenance tag
+docs/img/       renders
 ```
 
 The `.scad` files are the source of truth; rendered `*.stl`/`*.png` under `scad/` are
-git-ignored. Render a part with `scad/render.sh path/to/part.scad [out.stl]`.
+git-ignored.
+
+## Print
+
+Commit, then `scad/case/render_all.sh` writes the STLs to `scad/case/stl/`, already in print
+orientation. Every part fits a 220 × 220 bed. PLA, 0.2 mm layers, 3 walls, no supports.
+
+| Part | Notes |
+|---|---|
+| `base_top` | deck + walls, prints deck-down |
+| `base_bottom` | floor + back wall + base hinge knuckles; provenance tag inlaid underneath |
+| `lid_inner` | screen bezel + stick cup, prints face-down |
+| `lid_outer` | lid back + lid hinge knuckles; the name and tag are inlaid in the face on the bed |
+| `sled_tray`, `sled_cover` | the controller sled |
+| `plunger` | lid-switch plunger |
+
+Parts with a tag render as two STLs (`x.stl` + `x.tag.stl`). Load both in OrcaSlicer as one
+object with two parts, and give the tag a second filament (or the same one to skip swaps).
+The lid name is `lid_text` in `handheld.scad` (default `JOE`).
+
+**Print `sled_cover` first.** It takes about 15 minutes and checks the stick and button
+positions, which are estimated from photos. Then check the whole design before a full print:
+`scad/case/check.py` renders every part against every other part and component, and the lid
+at 0–160°, and fails on any overlap or zero-thickness skin.
+
+## Hardware
+
+| Qty | Item | Where |
+|---|---|---|
+| 18 | M3 heat-set insert, 5 mm OD × 4 mm | base top (7), lid inner (6), lid knuckles (2), sled tray (1), sled cover (2) |
+| 14 | M3 × 6 | base bottom → top (7), lid outer → inner (6), controller stick-end hole → tray (1, from the top) |
+| 1 + 1 | M3 × 10, M3 × 14 | sled, from below: controller's other hole → cover; tongue column → cover |
+| 2 | M3 × 20 | hinge pins, from the ends |
+| 2 + 4 | M2 × 8, M2 × 5 self-tapping | lid switch; ESP32 |
+| 8 | 6 × 3 mm magnet | sled bottom + bay floor (glue in, mind the polarity) |
+| 4 | 5 × 1.5 mm magnet | lid latch: deck front corners + lid face |
+| 1 + 1 | 1×6 2.54 mm male header, 1×6 female header | dock: male in the sled tongue (pins down), female in the bay sleeve |
+| 1 | 6-wire male–female Dupont jumper | extension for playing with the sled out |
+| 2 | coin vibration motor 10 × 3.8 | pockets in the sled tray floor |
+| 1 | 12 × 8.5 mm buzzer | sleeve under the deck grille (left) |
+| 1 | NeoPixel on a ~10 mm round board | behind the window in the front wall (left) |
+| 1 | Omron SS-5GL | rib under the deck, back left |
+
+## Wiring
+
+- **Power + lid switch:** cut the bank's USB-A → USB-C cable. Keep the USB-A end in the bank.
+  Run red (5 V) through the SS-5GL's **C** and **NC** terminals to the ESP32 **VIN** pin, and
+  black to **GND**. Shutting the lid presses the switch and opens NC, which cuts the power. The
+  ESP32's own USB-C faces the front-right opening for programming. The bank's USB-C charging
+  port faces the right-side opening, so it charges while shut.
+- **Dock (suggested order, sled header and bay socket the same):** 1 GND, 2 3V3, 3 SDA,
+  4 SCL, 5 motor +, 6 motor −. The controller's PH2.0 cable goes to pins 1–4. Both motors go
+  in parallel on 5–6, low-side switched by a transistor with a flyback diode; don't drive them
+  straight from a GPIO.
+- **Screen:** trim the header pins about 2 mm past the plastic spacer and solder the wires
+  straight on. They run through the hollow middle hinge knuckle into the base.
+
+## Measurements to confirm
+
+These come from photos or datasheet drawings, not calipers. They are marked `(est)` in
+`scad/components/`:
+
+- controller: joystick centre, button centres and cap size, hole positions along the board,
+  stick tilt (sets the 32 mm hole around it)
+- display: LCD offset along the board (`disp_lcd_x0`), header position
+- ESP32: mounting-hole positions, BOOT/EN button positions

@@ -29,7 +29,7 @@ disp_hole_pad_d = 4.7;     // copper ring: keep screw heads/standoffs within thi
 disp_lcd_l  = 77.7;
 disp_lcd_w  = 55.04;
 disp_lcd_t  = 2.4 + 0.5;   // glass + adhesive
-disp_lcd_x0 = 2.0;         // (est) LCD edge from the far PCB edge
+disp_lcd_x0 = 5.5;         // (est, photo) LCD edge from the far PCB edge: clear of the far holes' pads
 
 // touch lens (cover glass), on the LCD
 disp_lens_l = 77.9;
@@ -76,11 +76,11 @@ module disp_glass() {
         cube([disp_va[0], disp_va[1], 0.02]);
 }
 
-module disp_header(plugs) {
+module disp_header(plugs, pin_len = disp_hdr_pin) {
     y0 = (disp_pcb_w - disp_hdr_span)/2;
     color("Black") translate([disp_hdr_x - 1.27, y0 - 1.27, -disp_hdr_body_h]) cube([2.54, disp_hdr_span + 2.54, disp_hdr_body_h]);
     color("Gold") for (i = [0 : disp_hdr_n - 1])
-        translate([disp_hdr_x - 0.32, y0 + i*2.54 - 0.32, -disp_hdr_pin]) cube([0.64, 0.64, disp_hdr_pin + disp_pcb_t]);
+        translate([disp_hdr_x - 0.32, y0 + i*2.54 - 0.32, -pin_len]) cube([0.64, 0.64, pin_len + disp_pcb_t]);
     if (plugs) color("DimGray", 0.5)
         translate([disp_hdr_x - 1.27, y0 - 1.27, disp_dupont_z]) cube([2.54, disp_hdr_span + 2.54, -disp_dupont_z - disp_hdr_body_h]);
 }
@@ -90,10 +90,11 @@ module disp_back_parts() {
     color("#333", 0.4) translate([12, 4, -disp_smd_h]) cube([disp_sd_pos[0] - 14, disp_pcb_w - 8, disp_smd_h]);
 }
 
-module msp3223_display(plugs = true) {
+// pin_len: pin tips below the PCB back; trim them to solder wires straight on
+module msp3223_display(plugs = true, pin_len = disp_hdr_pin) {
     disp_pcb();
     disp_glass();
-    disp_header(plugs);
+    disp_header(plugs, pin_len);
     disp_back_parts();
 }
 

@@ -88,7 +88,11 @@ module ctl_connector(plug)
         if (plug) color("DimGray", 0.5) translate([0.5, ctl_conn[1], 0]) cube([ctl_conn[0] - 1, ctl_plug_out, ctl_conn[2]]);
     }
 
-module ctl_back() color("#555", 0.4) translate([0, 0, -ctl_back_h]) linear_extrude(ctl_back_h) offset(-3) ctl_outline2d();
+// solder/parts on the back; the mounting holes keep a 4 mm radius clear
+module ctl_back() color("#555", 0.4) translate([0, 0, -ctl_back_h]) linear_extrude(ctl_back_h) difference() {
+    offset(-3) ctl_outline2d();
+    for (x = ctl_hole_xs) translate([x, ctl_hole_y]) circle(r = 4);
+}
 
 module mini_joystick(plug = true) {
     ctl_pcb();
