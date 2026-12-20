@@ -1,0 +1,12 @@
+# Generated renders from scad/ sources (the .scad files are the source of truth).
+scad/**/*.stl
+scad/**/*.png
+
+# reference photos stay local
+photos/
+
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/
