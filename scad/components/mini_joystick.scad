@@ -33,7 +33,8 @@ ctl_btn_cap_d = 12;      // (est)
 ctl_btn_body  = 12;      // switch body, square
 ctl_btn_body_h = 4.3;
 ctl_btn_c     = [64.5, 20];   // (est) centre of the diamond
-ctl_btn_r     = 13.5;         // (est) centre-to-button distance
+ctl_btn_r     = 12.5;         // (est) centre-to-button distance; 13.5 printed with every cap sitting toward the
+                              // diamond centre in its hole (by 0.6-1.5 mm in the photo)
 // [name, colour, offset from the diamond centre]
 ctl_buttons = [
     ["X", "RoyalBlue", [-ctl_btn_r, 0]],
