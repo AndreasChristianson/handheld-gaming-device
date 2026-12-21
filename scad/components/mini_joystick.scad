@@ -18,7 +18,8 @@ ctl_pcb_t = 1.5;
 ctl_back_h = 2.5;   // tallest part / solder on the back
 
 // thumbstick
-ctl_stick_c      = [20, 20];   // (est) centred in the round end
+ctl_stick_c      = [16, 20];   // (est) 4 mm off the round end's centre, toward the tip: a print with 20 had the cap
+                               // against the stick-end side of its hole while the button holes lined up
 ctl_cap_d        = 24.2;
 ctl_cap_bottom_z = 14.5;
 ctl_cap_top_z    = 27;
