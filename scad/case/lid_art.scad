@@ -14,8 +14,8 @@ art_font   = "Arial Rounded MT Bold";
 
 art_hy     = 46;            // horizon
 art_floor  = 15;            // the grid's front edge (clear of the front screw heads)
-art_x0     = 22;            // grid and horizon span
-art_x1     = W - 22;
+art_x0     = 0;             // grid and horizon span: the full lid width, clipped by the keep-out
+art_x1     = W;
 art_sun    = [W / 2, 22];   // sun centre X (over the A), radius; the centre sits on the horizon + art_sun_up
 art_sun_up = 5;
 art_word   = "SPARK";
@@ -28,8 +28,8 @@ art_word_cells = 3;
 art_word_y = [art_floor + art_stroke + art_word_pad, 34.5 - art_stroke / 2 - art_word_pad];
 art_word_ym = (art_word_y[0] + art_word_y[1]) / 2;
 
-// keep-out: 3 mm from the edge, 5.5 mm around the screw heads
-art_margin = 3;
+// keep-out: inside the edge chamfer, 5.5 mm around the screw heads
+art_margin = ch;   // the art runs out to the edge chamfer
 art_hole_clear = 11;
 
 // the A of SPARK: the vanishing point the grid fans from, and the word's centre line
@@ -90,11 +90,11 @@ module art_grid() {
     // horizon
     translate([art_x0, art_hy - art_stroke / 2]) square([art_x1 - art_x0, art_stroke + 0.4]);
     intersection() {
-        translate([art_x0 + 6, art_floor]) square([art_x1 - art_x0 - 12, art_hy - art_floor]);
+        translate([art_x0, art_floor]) square([art_x1 - art_x0, art_hy - art_floor]);
         union() {
             for (y = art_ground) translate([0, y - art_stroke / 2]) square([W, art_stroke]);
             // rays from the A
-            for (k = [-7 : 7]) hull() {
+            for (k = [-13 : 13]) hull() {
                 translate([art_vx + k * art_ray_top, art_hy]) circle(d = art_stroke, $fn = 16);
                 translate([art_vx + k * art_ray_bot, art_hy - art_ray_depth]) circle(d = art_stroke, $fn = 16);
             }
@@ -115,7 +115,7 @@ module lid_art2d() intersection() {
             art_word();
             // the word's row of the grid is cleared; its front edge stays whole
             difference() { art_grid(); art_word_cut(); }
-            translate([art_x0 + 6, art_floor]) square([art_x1 - art_x0 - 12, art_stroke]);
+            translate([art_x0, art_floor]) square([art_x1 - art_x0, art_stroke]);
             art_bolt_outline();
         }
         art_bolt();
