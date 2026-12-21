@@ -42,13 +42,19 @@ orientation. Every part fits a 220 × 220 bed. PLA, 0.2 mm layers, 3 walls, no s
 | `base_top` | deck + walls, prints deck-down |
 | `base_bottom` | floor + back wall + base hinge knuckles; provenance tag inlaid underneath |
 | `lid_inner` | screen bezel + stick cup, prints face-down |
-| `lid_outer` | lid back + lid hinge knuckles; the name and tag are inlaid in the face on the bed |
+| `lid_outer` | lid back + lid hinge knuckles; the artwork is inlaid in the face on the bed |
 | `sled_tray`, `sled_cover` | the controller sled |
 | `plunger` | lid-switch plunger |
 
-Parts with a tag render as two STLs (`x.stl` + `x.tag.stl`). Load both in OrcaSlicer as one
-object with two parts, and give the tag a second filament (or the same one to skip swaps).
-The lid name is `lid_text` in `handheld.scad` (default `JOE`).
+Parts with a tag or artwork render as two STLs (`x.stl` + `x.tag.stl`). Load both in
+OrcaSlicer as one object with two parts, and give the tag a second filament (or the same one
+to skip swaps).
+
+The lid artwork (`scad/case/lid_art.scad`) is a synthwave sunset: a sun with the lightning
+bolt cut out, setting behind the horizon, and SPARK lying in the grid, which fans out from
+its A. Every line and gap is at least 1.4 mm (3 extrusion lines).
+
+![Lid artwork](docs/img/lid_art.png)
 
 **Print `sled_cover` first.** It takes about 15 minutes and checks the stick and button
 positions, which are estimated from photos. Then check the whole design before a full print:

@@ -36,8 +36,6 @@ part       = "assembly";
 open_angle = 150;   // assembly / collide: lid angle, 0 = shut
 fit_i      = -1;    // fit: which check, -1 = all
 sled_lift  = 0;     // assembly: lift the sled (and controller) out of the bay by this much
-lid_text   = "JOE";
-lid_font   = "Arial Rounded MT Bold";
 $fn = 48;
 
 /* ================= Parameters ================= */
@@ -513,17 +511,15 @@ module lid_outer_body() {
     }
 }
 
-module lid_text3d()
-    translate([W/2 + 10, D/2 + 2, lid_z1 - prov_depth]) linear_extrude(prov_depth + 0.01)
-        text(lid_text, size = 22, font = lid_font, halign = "center", valign = "center");
+// the lid-top artwork, inlaid; the provenance tag is on the base bottom and the sled
+include <lid_art.scad>
+module lid_art3d()
+    translate([0, 0, lid_z1 - prov_depth]) linear_extrude(prov_depth + 0.01) lid_art2d();
 
 module lid_outer()
     with_provenance() {
         lid_outer_body();
-        union() {
-            lid_text3d();
-            translate([W/2, 17, lid_z1]) provenance(w = 110, h = 10, mode = "inlay");
-        }
+        lid_art3d();
     }
 
 /* ================= Sled ================= */
@@ -628,7 +624,7 @@ if (part == "assembly") {
     lid_rot(open_angle) {
         color("SlateGray") lid_inner();
         color("DimGray") lid_outer_body();
-        color("White") lid_text3d();
+        color("White") lid_art3d();
         display_placed();
     }
 } else if (part == "collide") {
