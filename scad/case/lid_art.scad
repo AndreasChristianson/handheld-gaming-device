@@ -16,7 +16,7 @@ art_hy     = 46;            // horizon
 art_floor  = 15;            // the grid's front edge (clear of the front screw heads)
 art_x0     = 22;            // grid and horizon span
 art_x1     = W - 22;
-art_sun    = [50, 22];      // sun centre X, radius; the centre sits on the horizon + art_sun_up
+art_sun    = [W / 2, 22];   // sun centre X (over the A), radius; the centre sits on the horizon + art_sun_up
 art_sun_up = 5;
 art_word   = "SPARK";
 art_word_size = 15;
@@ -48,12 +48,17 @@ art_word_w = 2 * (art_cut_half - 2.5);
 
 bolt_pts = [[6, 30], [-6, 2], [2, 2], [-6, -30], [10, 6], [1, 6], [8, 30]];   // 60 tall
 
+// the bolt strikes from the top of the sun down through the horizon into the grid,
+// stopping above the word's row; dark throughout, with a light outline below the sun
+art_bolt_y = [art_hy + art_sun_up + art_sun[1] - 3, 36];   // top, bottom
+module art_bolt() let (h = art_bolt_y[0] - art_bolt_y[1])
+    translate([art_sun[0], (art_bolt_y[0] + art_bolt_y[1]) / 2]) scale([0.65, h / 60]) polygon(bolt_pts);
+module art_bolt_outline() difference() { offset(r = art_stroke, $fn = 16) art_bolt(); art_bolt(); }
+
 module art_sun() {
     r = art_sun[1];
     translate([art_sun[0], art_hy + art_sun_up]) difference() {
         circle(r = r, $fn = 120);
-        // the bolt, cut out of the upper part
-        translate([0, r * 0.5]) scale(r * 0.8 / 60) polygon(bolt_pts);
         // slits toward the horizon; bars between them stay >= art_stroke
         for (i = [0 : 1]) translate([-r - 1, -art_sun_up + art_stroke * 1.2 + i * 3.2])
             square([2 * r + 2, art_stroke + 0.3 - i * 0.3]);
@@ -104,11 +109,15 @@ module art_keepout() difference() {
 
 module lid_art2d() intersection() {
     art_keepout();
-    union() {
-        art_sun();
-        art_word();
-        // the word's row of the grid is cleared; its front edge stays whole
-        difference() { art_grid(); art_word_cut(); }
-        translate([art_x0 + 6, art_floor]) square([art_x1 - art_x0 - 12, art_stroke]);
+    difference() {
+        union() {
+            art_sun();
+            art_word();
+            // the word's row of the grid is cleared; its front edge stays whole
+            difference() { art_grid(); art_word_cut(); }
+            translate([art_x0 + 6, art_floor]) square([art_x1 - art_x0 - 12, art_stroke]);
+            art_bolt_outline();
+        }
+        art_bolt();
     }
 }
