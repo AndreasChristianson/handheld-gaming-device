@@ -268,6 +268,20 @@ module knuckle_cut(owner, r, grow = kn_gap) {
     axis_cyl(knuckles[len(knuckles) - 1][1] + grow, W + 1, r);
 }
 
+// web from each [x, y, d] boss to every outer wall within boss_web_reach of its centre,
+// stopping 0.5 mm into the wall (front part of the shell only: the back belongs to the other part)
+boss_web_reach = 12;
+module boss_webs2d(bosses) intersection() {
+    for (p = bosses) let (r = p[2]/2)
+        for (w = [[p[0] < boss_web_reach, [-1, p[1] - r], [p[0], p[1] + r]],
+                  [W - p[0] < boss_web_reach, [p[0], p[1] - r], [W + 1, p[1] + r]],
+                  [p[1] < boss_web_reach, [p[0] - r, -1], [p[0] + r, p[1]]],
+                  [D - p[1] < boss_web_reach, [p[0] - r, p[1]], [p[0] + r, D + 1]]])
+            if (w[0]) translate(w[1]) square(w[2] - w[1]);
+    offset(delta = -wall + 0.5) outline2d();
+    square([W, split_y]);
+}
+
 // interior of a shell part, for clipping bosses/ribs so they only merge into the walls
 module interior(z0, z1, e = 0.01) translate([0, 0, z0]) linear_extrude(z1 - z0)
     intersection() { offset(delta = -wall + e) outline2d(); square([W, split_y]); }
@@ -378,8 +392,9 @@ module base_top_features() {
             // bay walls
             translate([0, 0, sled_z0 + 0.1]) linear_extrude(deck_z0 - sled_z0 - 0.1 + 0.01)
                 at_ctl() difference() { offset(r = bay_clr + 1.2) sled2d(); offset(r = bay_clr) sled2d(); }
-            // screw bosses (inserts from below)
+            // screw bosses (inserts from below), webbed full width into the walls they stand near
             for (p = base_bosses) translate([p[0], p[1], plate_t + 2]) cylinder(d = p[2], h = deck_z0 - plate_t - 2 + 0.01);
+            translate([0, 0, plate_t + 2]) linear_extrude(deck_z0 - plate_t - 2 + 0.01) boss_webs2d(base_bosses);
             // ESP32 standoffs
             for (h = esp_holes) let (p = esp_xy(h))
                 translate([p[0], p[1], esp_z0 + esp_pcb_t]) cylinder(d = esp_standoff_d, h = deck_z0 - esp_z0 - esp_pcb_t + 0.01);
