@@ -9,6 +9,8 @@ Prints the intersection volume (mm^3) and bounding box of anything that overlaps
 Also renders each print part and fails it if it has a zero-thickness skin: an up face and
 a down face at the same height over the same spot (a cavity face that sat on a split
 plane during the booleans).
+Seat checks run the other way: each renders the support a dock connector half needs minus
+the part that should provide it, so removing the header well or the socket ledges fails.
 """
 import concurrent.futures as cf
 import os
@@ -22,8 +24,9 @@ SCAD = os.path.join(HERE, "handheld.scad")
 FIT_NAMES = [
     "base_top x base_bottom", "lid_inner x lid_outer", "sled x base", "sled_tray x sled_cover",
     "base x components", "sled x controller", "lid x display", "lid (shut) x controller",
-    "base x plunger", "base x controller",
+    "base x plunger", "base x controller", "sled components x base components",
 ]
+SEAT_NAMES = ["dock header held by the sled tray", "dock socket held by the base bottom"]
 ANGLES = [0, 30, 60, 90, 120, 150, 160]
 PARTS = ["base_top", "base_bottom", "lid_inner", "lid_outer", "sled_tray", "sled_cover", "plunger"]
 
@@ -124,6 +127,7 @@ def main():
     else:
         jobs += [(f"fit {i} {n}", ['part="fit"', f"fit_i={i}"]) for i, n in enumerate(FIT_NAMES)]
         jobs += [(f"lid at {a} deg", ['part="collide"', f"open_angle={a}"]) for a in ANGLES]
+        jobs += [(f"seat {i} {n}", ['part="seat"', f"seat_i={i}"]) for i, n in enumerate(SEAT_NAMES)]
     with cf.ThreadPoolExecutor(max_workers=os.cpu_count()) as ex:
         results = list(ex.map(lambda j: run(*j), jobs))
         if len(sys.argv) < 2:

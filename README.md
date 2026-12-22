@@ -59,7 +59,9 @@ its A. Every line and gap is at least 1.4 mm (3 extrusion lines).
 **Print `sled_cover` first.** It takes about 15 minutes and checks the stick and button
 positions, which are estimated from photos. Then check the whole design before a full print:
 `scad/case/check.py` renders every part against every other part and component, and the lid
-at 0–160°, and fails on any overlap or zero-thickness skin.
+at 0–160°, and fails on any overlap or zero-thickness skin. It also fails if the dock
+connector loses its supports: the well and shelf holding the male header in the sled tray,
+and the sleeve and end ledges holding the female header in the base.
 
 ## Hardware
 

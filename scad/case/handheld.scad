@@ -16,7 +16,7 @@
 // the back), Z = up (0 = base bottom). The lid opens about the hinge axis [*, hinge_y, H_b].
 //
 // part = "assembly" | "base_top" | "base_bottom" | "lid_inner" | "lid_outer"
-//      | "sled_tray" | "sled_cover" | "plunger" | "collide" | "fit"
+//      | "sled_tray" | "sled_cover" | "plunger" | "collide" | "fit" | "seat"
 // Print parts come out in print orientation.
 // Render: scad/case/render_all.sh (uses scad/render.sh for the provenance tags).
 
@@ -35,6 +35,7 @@ ss5gl_standalone    = false;
 part       = "assembly";
 open_angle = 150;   // assembly / collide: lid angle, 0 = shut
 fit_i      = -1;    // fit: which check, -1 = all
+seat_i     = 0;     // seat: which check
 sled_lift  = 0;     // assembly: lift the sled (and controller) out of the bay by this much
 $fn = 48;
 
@@ -90,7 +91,13 @@ dock_c      = [58.5, 47];             // controller frame, header runs along X
 hdr_n       = 6;
 hdr_len     = hdr_n * 2.54;
 hdr_body    = 2.54;
+hdr_pitch   = 2.54;
+hdr_pin     = 0.64;                   // square pins
 hdr_pin_dn  = 6.0;                    // male pins below the plastic
+hdr_pin_up  = 3.0;                    // male pins above the plastic (wires solder here)
+sock_hole_w = 1.0;                    // female contact opening
+sock_hole_d = 6.0;                    // female contact depth
+sock_pin_dn = 3.0;                    // female pins below the plastic (wires solder here)
 sock_h      = 8.5;
 sock_wall   = 1.0;
 sock_clr    = 0.1;
@@ -277,10 +284,53 @@ module buzzer_placed() color("#111") translate([buzzer_c[0], buzzer_c[1], deck_z
 
 module pixel_placed() color("White") translate([pixel_c[0], wall + 0.2, pixel_c[1]]) rotate([-90, 0, 0]) cylinder(d = pixel_pcb_d, h = 1.6);
 
-module dock_parts() {
-    // female socket in the base
-    color("#111") translate([ctl_o[0] + dock_c[0] - hdr_len/2, ctl_o[1] + dock_c[1] - hdr_body/2, sock_z0])
-        cube([hdr_len, hdr_body, sock_h]);
+// dock connector, both halves; positions in the controller frame (at_ctl), docked
+module dock_pins(z0, h) for (i = [0 : hdr_n - 1])
+    translate([(i - (hdr_n - 1)/2) * hdr_pitch, 0, z0 + h/2]) cube([hdr_pin, hdr_pin, h], center = true);
+
+// male 1x6 in the sled tongue: plastic strip in the tray's well, long pins down through the
+// shelf slot into the pocket, short pins up for the wires
+module dock_header() translate([dock_c[0], dock_c[1], hdr_z0]) {
+    color("#111") translate([0, 0, hdr_body/2]) cube([hdr_len, hdr_body, hdr_body], center = true);
+    color("Gold") dock_pins(-hdr_pin_dn, hdr_pin_dn + hdr_body + hdr_pin_up);
+}
+
+// female 1x6 in the base sleeve: ends rest on the sleeve ledges, pins out the bottom into
+// the wire exit
+module dock_socket() translate([dock_c[0], dock_c[1], sock_z0]) {
+    color("#111") difference() {
+        translate([0, 0, sock_h/2]) cube([hdr_len, hdr_body, sock_h], center = true);
+        // contact holes, wider than the male pins
+        for (i = [0 : hdr_n - 1]) translate([(i - (hdr_n - 1)/2) * hdr_pitch, 0, sock_h - sock_hole_d / 2 + 0.5])
+            cube([sock_hole_w, sock_hole_w, sock_hole_d + 1], center = true);
+    }
+    color("Gold") dock_pins(-sock_pin_dn, sock_pin_dn + 1);
+}
+
+// Material the dock halves need to stay put. part="seat" renders each region minus its part
+// and must come out empty, so the shelf, well, sleeve and ledges can't be dropped unnoticed.
+//   0: sled tray: shelf under the header strip (beside the pin slot) and the well around it;
+//      docking pushes the header up, so it is glued into the well
+//   1: base bottom: ledges under the socket ends and the sleeve around it; docking pushes
+//      the socket down onto the ledges
+module dock_seat(i) at_ctl() translate([dock_c[0], dock_c[1], 0]) {
+    if (i == 0) {
+        translate([0, 0, hdr_z0 - 0.5]) linear_extrude(0.5) difference() {
+            square([hdr_len, hdr_body], center = true);
+            square([hdr_len + 1, 1.2], center = true);
+        }
+        // fixed sizes, not hdr_well_h: shrinking the well must fail this check
+        translate([0, 0, hdr_z0 + 0.2]) linear_extrude(1.0) difference() {
+            square([hdr_len + 0.3 + 1.2, hdr_body + 0.3 + 1.2], center = true);
+            square([hdr_len + 0.4, hdr_body + 0.4], center = true);
+        }
+    } else {
+        for (s = [-1, 1]) translate([s * (hdr_len/2 - 0.25), 0, sock_z0 - 0.35]) cube([0.5, hdr_body, 0.5], center = true);
+        translate([0, 0, sock_z0 + 1]) linear_extrude(sleeve_top - sock_z0 - 1.5) difference() {
+            square([hdr_len + 2*sock_clr + 1.2, hdr_body + 2*sock_clr + 1.2], center = true);
+            square([hdr_len + 2*sock_clr + 0.1, hdr_body + 2*sock_clr + 0.1], center = true);
+        }
+    }
 }
 
 /* ================= Shells ================= */
@@ -397,7 +447,8 @@ module base_bottom_body() {
             at_ctl() translate([dock_c[0], dock_c[1], (plate_t + sleeve_top)/2 - 0.01])
                 difference() {
                     cube([sleeve_od[0], sleeve_od[1], sleeve_top - plate_t + 0.02], center = true);
-                    cube([hdr_len + 2*sock_clr, hdr_body + 2*sock_clr, 100], center = true);
+                    // socket bore down to the socket bottom: below it the ends stay as ledges
+                    translate([0, 0, sock_z0 - (plate_t + sleeve_top)/2 + 50]) cube([hdr_len + 2*sock_clr, hdr_body + 2*sock_clr, 100], center = true);
                 }
             // battery shield standoffs (M3 inserts from the top)
             for (h = shield_holes) let (p = shield_xy(h))
@@ -424,7 +475,7 @@ module base_bottom_body() {
         // sled magnets
         for (m = sled_mags) at_ctl() translate([m[0], m[1], sled_z0 - mag_t - 0.1]) cylinder(d = mag_d + 0.2, h = mag_t + 1);
         // sleeve: wire exit at the bottom, socket ledges at the ends stay
-        at_ctl() translate([dock_c[0] - hdr_len/2 + 0.7, dock_c[1] - 5, plate_t - 0.01]) cube([hdr_len - 1.4, 10, sock_z0 - plate_t]);
+        at_ctl() translate([dock_c[0] - hdr_len/2 + 0.7, dock_c[1] - 5, plate_t - 0.01]) cube([hdr_len - 1.4, 10, sock_z0 - plate_t + 0.02]);
     }
 }
 
@@ -614,8 +665,11 @@ module base_parts() { base_top(); base_bottom_body(); }
 module lid_parts()  { lid_inner(); lid_outer_body(); }
 
 module components_base() {
-    esp32_placed(); shield_placed(); ss5gl_placed(); buzzer_placed(); pixel_placed(); dock_parts();
+    esp32_placed(); shield_placed(); ss5gl_placed(); buzzer_placed(); pixel_placed(); at_ctl() dock_socket();
 }
+
+// everything the sled carries, placed docked (add sled_lift to lift it with the sled)
+module sled_components() { controller_placed(); at_ctl() dock_header(); }
 
 if (part == "assembly") {
     color("SlateGray") base_top();
@@ -623,7 +677,7 @@ if (part == "assembly") {
     translate([0, 0, sled_lift]) {
         color("DarkSlateBlue") at_ctl() sled_tray_body();
         color("MidnightBlue") at_ctl() sled_cover();
-        controller_placed();
+        sled_components();
     }
     color("Orange") translate([0, 0, open_angle > 0 ? plunger_free : 0]) plunger();
     components_base();
@@ -645,11 +699,16 @@ if (part == "assembly") {
     if (fit_i < 0 || fit_i == 2) intersection() { at_ctl() { sled_tray_body(); sled_cover(); } base_parts(); }
     if (fit_i < 0 || fit_i == 3) intersection() { at_ctl() sled_tray_body(); at_ctl() sled_cover(); }
     if (fit_i < 0 || fit_i == 4) intersection() { base_parts(); components_base(); }
-    if (fit_i < 0 || fit_i == 5) intersection() { at_ctl() { sled_tray_body(); sled_cover(); } controller_placed(); }
+    if (fit_i < 0 || fit_i == 5) intersection() { at_ctl() { sled_tray_body(); sled_cover(); } sled_components(); }
     if (fit_i < 0 || fit_i == 6) intersection() { lid_parts(); display_placed(); }
-    if (fit_i < 0 || fit_i == 7) intersection() { lid_parts(); controller_placed(); }
+    if (fit_i < 0 || fit_i == 7) intersection() { lid_parts(); sled_components(); }
     if (fit_i < 0 || fit_i == 8) intersection() { base_parts(); plunger(); }
-    if (fit_i < 0 || fit_i == 9) intersection() { base_parts(); controller_placed(); }
+    if (fit_i < 0 || fit_i == 9) intersection() { base_parts(); sled_components(); }
+    if (fit_i < 0 || fit_i == 10) intersection() { sled_components(); components_base(); }
+} else if (part == "seat") {
+    // each must render empty: support a dock half needs, minus the part that provides it
+    if (seat_i == 0) difference() { dock_seat(0); at_ctl() sled_tray_body(); }
+    if (seat_i == 1) difference() { dock_seat(1); base_bottom_body(); }
 } else if (prov_part == "tag" && !(part == "base_bottom" || part == "lid_outer" || part == "sled_tray")) {
     // untagged part: nothing in render.sh's tag pass (meshes aren't byte-identical run to run)
 } else if (part == "base_top") {
