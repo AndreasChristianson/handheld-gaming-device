@@ -412,7 +412,7 @@ module cavity2d() {
 module prism_part(z0, z1, p0, p1) intersection() { chamfer_prism(z0, z1, ch, ch); box(p0, p1); }
 
 /* ================= Base: top shell ================= */
-module base_top() {
+module base_top_body() {
     difference() {
         union() {
             difference() {
@@ -640,6 +640,16 @@ include <lid_art.scad>
 module lid_art3d()
     translate([0, 0, lid_z1 - prov_depth]) linear_extrude(prov_depth + 0.01) lid_art2d();
 
+// the deck artwork (bolt + SPARK), inlaid in the base top and the sled cover
+include <deck_art.scad>
+module deck_art_top3d()
+    translate([0, 0, H_b - prov_depth]) linear_extrude(prov_depth + 0.01) deck_art_top2d();
+module deck_art_cover3d()
+    translate([0, 0, H_b - prov_depth]) linear_extrude(prov_depth + 0.01) deck_art_cover2d();
+
+module base_top() with_provenance() { base_top_body(); deck_art_top3d(); }
+module sled_cover() with_provenance() { sled_cover_body(); deck_art_cover3d(); }
+
 module lid_outer()
     with_provenance() {
         lid_outer_body();
@@ -709,7 +719,7 @@ module sled_tray()
         translate([45, 20, sled_z0]) rotate([0, 180, 0]) provenance(w = 38, h = 15, mode = "inlay", fields = "sha", sha_len = 6);
     }
 
-module sled_cover() {
+module sled_cover_body() {
     difference() {
         union() {
             // top edge: 0.8 mm chamfer in 0.2 mm steps (the outline is concave, so no hull)
@@ -746,7 +756,7 @@ module plunger()
     }
 
 /* ================= Assembly / checks ================= */
-module base_parts() { base_top(); base_bottom_body(); }
+module base_parts() { base_top_body(); base_bottom_body(); }
 module lid_parts()  { lid_inner(); lid_outer_body(); }
 
 module components_base(crushed = false) {
@@ -765,11 +775,13 @@ module motors_placed() at_ctl() for (i = [0 : len(motors) - 1])
 module sled_components() { controller_placed(); at_ctl() dock_header(); motors_placed(); }
 
 if (part == "assembly") {
-    color("SlateGray") base_top();
+    color("SlateGray") base_top_body();
+    color("White") deck_art_top3d();
     color("DimGray") base_bottom_body();
     translate([0, 0, sled_lift]) {
         color("DarkSlateBlue") at_ctl() sled_tray_body();
-        color("MidnightBlue") at_ctl() sled_cover();
+        color("MidnightBlue") at_ctl() sled_cover_body();
+        color("White") at_ctl() deck_art_cover3d();
         sled_components();
     }
     color("Orange") translate([0, 0, open_angle > 0 ? plunger_free : 0]) plunger();
@@ -787,22 +799,25 @@ if (part == "assembly") {
 } else if (part == "fit") {
     // each must render empty: parts against each other and against the components
     // (fit_i selects one, -1 = all)
-    if (fit_i < 0 || fit_i == 0) intersection() { base_top(); base_bottom_body(); }
+    if (fit_i < 0 || fit_i == 0) intersection() { base_top_body(); base_bottom_body(); }
     if (fit_i < 0 || fit_i == 1) intersection() { lid_inner(); lid_outer_body(); }
-    if (fit_i < 0 || fit_i == 2) intersection() { at_ctl() { sled_tray_body(); sled_cover(); } base_parts(); }
-    if (fit_i < 0 || fit_i == 3) intersection() { at_ctl() sled_tray_body(); at_ctl() sled_cover(); }
+    if (fit_i < 0 || fit_i == 2) intersection() { at_ctl() { sled_tray_body(); sled_cover_body(); } base_parts(); }
+    if (fit_i < 0 || fit_i == 3) intersection() { at_ctl() sled_tray_body(); at_ctl() sled_cover_body(); }
     if (fit_i < 0 || fit_i == 4) intersection() { base_parts(); components_base(crushed = true); }
-    if (fit_i < 0 || fit_i == 5) intersection() { at_ctl() { sled_tray_body(); sled_cover(); } sled_components(); }
+    if (fit_i < 0 || fit_i == 5) intersection() { at_ctl() { sled_tray_body(); sled_cover_body(); } sled_components(); }
     if (fit_i < 0 || fit_i == 6) intersection() { lid_parts(); display_placed(); }
     if (fit_i < 0 || fit_i == 7) intersection() { lid_parts(); sled_components(); }
     if (fit_i < 0 || fit_i == 8) intersection() { base_parts(); plunger(); }
     if (fit_i < 0 || fit_i == 9) intersection() { base_parts(); sled_components(); }
     if (fit_i < 0 || fit_i == 10) intersection() { sled_components(); components_base(); }
+    // the deck bolt runs clear of the sled cover's openings
+    if (fit_i < 0 || fit_i == 11) linear_extrude(1) deck_art_clash2d();
 } else if (part == "seat") {
     // each must render empty: support a dock half needs, minus the part that provides it
     if (seat_i == 0) difference() { dock_seat(0); at_ctl() sled_tray_body(); }
     if (seat_i == 1) difference() { dock_seat(1); base_bottom_body(); }
-} else if (prov_part == "tag" && !(part == "base_bottom" || part == "lid_outer" || part == "sled_tray")) {
+} else if (prov_part == "tag" && !(part == "base_bottom" || part == "lid_outer" || part == "sled_tray"
+                                   || part == "base_top" || part == "sled_cover")) {
     // untagged part: nothing in render.sh's tag pass (meshes aren't byte-identical run to run)
 } else if (part == "base_top") {
     translate([0, 0, H_b]) rotate([180, 0, 0]) base_top();

@@ -39,11 +39,11 @@ orientation. Every part fits a 220 × 220 bed. PLA, 0.2 mm layers, 3 walls, no s
 
 | Part | Notes |
 |---|---|
-| `base_top` | deck + walls, prints deck-down |
+| `base_top` | deck + walls, prints deck-down; the deck artwork is inlaid in the deck |
 | `base_bottom` | floor + back wall + base hinge knuckles; provenance tag inlaid underneath |
 | `lid_inner` | screen bezel + stick cup, prints face-down |
 | `lid_outer` | lid back + lid hinge knuckles; the artwork is inlaid in the face on the bed |
-| `sled_tray`, `sled_cover` | the controller sled |
+| `sled_tray`, `sled_cover` | the controller sled; the cover carries the lower half of the deck bolt |
 | `plunger` | lid-switch plunger |
 
 Parts with a tag or artwork render as two STLs (`x.stl` + `x.tag.stl`). Load both in
@@ -53,6 +53,10 @@ to skip swaps).
 The lid artwork (`scad/case/lid_art.scad`) is a synthwave sunset: a sun with the lightning
 bolt cut out, setting behind the horizon, and SPARK lying in the grid, which fans out from
 its A. Every line and gap is at least 1.4 mm (3 extrusion lines).
+
+The deck artwork (`scad/case/deck_art.scad`) is SPARK in the back right of the deck, and the
+lightning bolt down the middle: it starts on the deck, crosses onto the sled cover and ends
+at the controller's power LED, lining up when the sled is docked.
 
 ![Lid artwork](docs/img/lid_art.png)
 
