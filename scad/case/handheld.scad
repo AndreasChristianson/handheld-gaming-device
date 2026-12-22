@@ -56,6 +56,7 @@ lid_plate_t = 2.0; // lid outer plate
 // fasteners
 m3_clear  = 3.4;
 m3_head_d = 6.2;
+cup_wall  = 1.2;   // base-bottom screw cups: wall round the head counterbore
 insert_d  = 4.1;   // heat-set pilot for 5 mm OD M3 inserts
 insert_depth = 6;  // 4 mm insert + room for melt
 m2_pilot  = 1.8;   // M2 self-tapping into plastic
@@ -222,9 +223,11 @@ win = [disp_va[0] + 1, disp_va[1] + 1];
 win_c = [scr_x0 + disp_lens_x0 + disp_va_x0 + disp_va[0]/2, D/2];
 assert(scr_x0 + disp_pcb_l + 0.2 <= W - wall, "display does not fit beside the stick cup");
 
-// [x, y, d]: the front-right one is slim to clear the ESP32
-// the battery shield fills the back right, so the right-hand screws sit in front of it
-base_bosses = [[7, 7, 8], [7, 50, 8], [7, D - 7.5, 8], [34, D - 7.5, 8], [58, D - 7, 8], [W - 5, 57.5, 6.5], [W - 5, 6.2, 6.5]];
+// [x, y, d]: the battery shield fills the back right, so the right-hand screws sit in front of
+// it, slim to clear the ESP32's edge; and far enough in that the head counterbore in the base
+// bottom stays inside the shell (closer, it broke out under the wall and left the seat ring hanging)
+base_bosses = [[7, 7, 8], [7, 50, 8], [7, D - 7.5, 8], [34, D - 7.5, 8], [58, D - 7, 8], [W - 5.5, 57.5, 6.2], [W - 5.5, 6.2, 6.2]];
+assert(max([for (p = base_bosses) p[0]]) + m3_head_d/2 <= W - wall + 0.001, "screw counterbore breaks out under the right wall");
 lid_bosses  = [[7, 7], [W - 7, 7], [7, D - 10.5], [W - 7, D - 10.5], [86, 6], [61, D - 10.5]];
 boss_d = 8;
 esp_standoff_d = 5.2;   // clear of the WROOM module and the USB-C end parts
@@ -499,9 +502,10 @@ module base_bottom_body() {
             // alignment lip inside the top shell's walls
             translate([0, 0, plate_t - 0.01]) linear_extrude(1.5)
                 difference() { offset(delta = -wall - 0.3) outline2d(); offset(delta = -wall - 1.5) outline2d(); }
-            // cups under the top shell's screw bosses
+            // cups under the top shell's screw bosses: the head counterbore runs 1 mm above the
+            // floor, so each cup keeps a solid wall round it (a thinner one printed as a floating ring)
             intersection() {
-                for (p = base_bosses) translate([p[0], p[1], 0]) cylinder(d = p[2], h = plate_t + 2);
+                for (p = base_bosses) translate([p[0], p[1], 0]) cylinder(d = max(p[2], m3_head_d + 2 * cup_wall), h = plate_t + 2);
                 interior(0, plate_t + 2, -0.05);
             }
             // sled rim and magnet bosses
