@@ -73,7 +73,7 @@ and the sleeve and end ledges holding the female header in the base.
 |---|---|---|
 | 20 | M3 heat-set insert, 5 mm OD × 4 mm | base top (7), lid inner (6), lid knuckles (2), sled cover tongue post (1), battery standoffs in the base bottom (4) |
 | 2 | M4 heat-set insert, 6.3 mm OD (5.6 mm pilot), ≤ 6 mm long | sled cover posts |
-| 7 | M3 × 6 button head | base bottom → top, from below (heads sit in 2 mm recesses in the floor) |
+| 7 | M3 × 6 socket head | base bottom → top, from below (heads sit flush in 3.2 mm recesses) |
 | 10 | M3 × 6 | lid outer → inner (6), battery shield → standoffs (4, from the top) |
 | 2 | M4 × 12 | controller: both PCB holes → cover (from below) |
 | 1 | M3 × 14 | sled tongue column → cover, from below |

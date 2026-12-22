@@ -223,9 +223,31 @@ win_c = [scr_x0 + disp_lens_x0 + disp_va_x0 + disp_va[0]/2, D/2];
 assert(scr_x0 + disp_pcb_l + 0.2 <= W - wall, "display does not fit beside the stick cup");
 
 // [x, y, d]: the battery shield fills the back right, so the right-hand screws sit in front of
-// it, slim to clear the ESP32's edge
-base_bosses = [[7, 7, 8], [7, 50, 8], [7, D - 7.5, 8], [34, D - 7.5, 8], [58, D - 7, 8], [W - 5.5, 57.5, 6.2], [W - 5.5, 6.2, 6.2]];
-base_head_depth = plate_t;   // button-head M3 (1.65 mm): the counterbore stays inside the floor
+// it, slim to clear the ESP32's edge. Each sits far enough in that its cup (below) is a full
+// ring inside the walls (corners on the corner arc's centre), except the front-right one:
+// the ESP32 fills the space inboard of it, so it gets a wall pad instead (base_cup_pad2d)
+base_bosses = [[R_c, R_c, 8], [7, 50, 8], [R_c, D - R_c, 8], [34, D - 7.5, 8], [58, D - 7, 8], [W - 6.8, 58.2, 6.2], [W - 5.5, 6.2, 6.2]];
+// socket-head M3 (3 mm head): the counterbore runs 1.2 mm up into the cup above the floor,
+// so the cup is a full ring around it
+base_head_depth = 3.2;
+base_cup_d = m3_head_d + 2*1.2;
+base_cup_h = plate_t + 2;
+assert(base_head_depth + 0.6 <= base_cup_h, "base screw counterbore leaves under 0.6 mm under the insert");
+// signed distance from p to the cups' clip outline (interior(-0.05)): negative inside
+function inner_sd(p) = let (o = wall + 0.05, r = R_c - o, c = [W/2, D/2], h = [W/2 - o - r, D/2 - o - r],
+                            q = [abs(p[0] - c[0]) - h[0], abs(p[1] - c[1]) - h[1]])
+    norm([max(q[0], 0), max(q[1], 0)]) + min(max(q[0], q[1]), 0) - r;
+function cup_inside(p) = inner_sd(p) <= -base_cup_d/2 && p[1] + base_cup_d/2 <= split_y;
+// a cup the wall would cut runs out through the wall to the outer face instead: the base
+// bottom fills that stretch of wall up to the cup top, and the top shell's wall is notched
+// to match, so the counterbore is still a full ring
+module base_cup_pad2d(p) let (c = [min(max(p[0], R_c), W - R_c), min(max(p[1], R_c), D - R_c)],
+                              v = p - c, n = norm(v), dir = n > 0.01 ? v / n
+                                  : (p[0] < W/2 ? [-1, 0] : [1, 0]))
+    intersection() {
+        hull() for (s = [0, 20]) translate(p + s * dir) circle(d = base_cup_d);
+        outline2d();
+    }
 lid_bosses  = [[7, 7], [W - 7, 7], [7, D - 10.5], [W - 7, D - 10.5], [86, 6], [61, D - 10.5]];
 boss_d = 8;
 esp_standoff_d = 5.2;   // clear of the WROOM module and the USB-C end parts
@@ -457,6 +479,8 @@ module base_top_cuts() {
         xz_slot(esp_usb_xz, esp_usb_open, 1.5, -1, wall + 1);
         // screw inserts
         for (p = base_bosses) translate([p[0], p[1], plate_t]) cylinder(d = insert_d, h = 2 + insert_depth);
+        // wall notches over the base bottom's cup pads
+        for (p = base_bosses) if (!cup_inside(p)) translate([0, 0, plate_t - 1]) linear_extrude(base_cup_h - plate_t + 1) base_cup_pad2d(p);
         // ESP32 M3 pilots
         for (h = esp_holes) let (p = esp_xy(h)) translate([p[0], p[1], esp_z0]) cylinder(d = m3_pilot, h = 7);
         // buzzer pocket + grille
@@ -500,11 +524,13 @@ module base_bottom_body() {
             // alignment lip inside the top shell's walls
             translate([0, 0, plate_t - 0.01]) linear_extrude(1.5)
                 difference() { offset(delta = -wall - 0.3) outline2d(); offset(delta = -wall - 1.5) outline2d(); }
-            // cups under the top shell's screw bosses
+            // cups under the top shell's screw bosses: full rings around the socket-head counterbores
             intersection() {
-                for (p = base_bosses) translate([p[0], p[1], 0]) cylinder(d = p[2], h = plate_t + 2);
-                interior(0, plate_t + 2, -0.05);
+                for (p = base_bosses) if (cup_inside(p)) translate([p[0], p[1], 0]) cylinder(d = base_cup_d, h = base_cup_h);
+                interior(0, base_cup_h, -0.05);
             }
+            for (p = base_bosses) if (!cup_inside(p))
+                translate([0, 0, plate_t - 0.01]) linear_extrude(base_cup_h - plate_t + 0.01) base_cup_pad2d(p);
             // sled rim and magnet bosses
             translate([0, 0, plate_t - 0.01]) linear_extrude(sled_z0 - plate_t + 0.01) at_ctl() difference() {
                 sled_rim2d();
