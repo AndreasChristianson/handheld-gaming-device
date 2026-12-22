@@ -1,7 +1,7 @@
 // handheld.scad
 // 3DS-style clamshell case for the ESP32 handheld.
 //
-// Base: controller sled bay (front), 18650 battery shield (back, charges through the right
+// Base: controller sled bay (front), 18650 battery shield (back, charges through the back
 //       wall), ESP32 (right wing),
 //       buzzer + NeoPixel + lid switch (left wing).
 // Lid:  3.2" screen right of centre; a cup left of it takes the joystick cap when shut.
@@ -140,9 +140,10 @@ hinge_screw_head_depth = 6;    // M3x20: through the base knuckle, 0.6 past the 
 esp_bend = 3;
 esp_x1   = 163.3;        // right edge of the board (its EN/VIN pin row)
 
-// battery shield: flat on standoffs, micro-USB end against the right wall
+// battery shield: flat on standoffs, micro-USB end at the right wall, its switch edge (and the
+// micro-USB's mouth) against the back wall
 shield_clr = 0.4;
-shield_end_gap = 2.3;   // micro-USB end to the right wall: the board's back corner clears the corner radius
+shield_end_gap = 2.3;   // board end to the right wall: the board's back corner clears the corner radius
 shield_standoff_d = 6.5;
 shield_standoff_h = shield_back_h + 0.5;
 shield_wire_gap = 3;    // min. above the cell, under the deck: hinge wires pass over it
@@ -192,7 +193,7 @@ shield_o = [W - wall - shield_end_gap - shield_l,
             ctl_o[1] + tongue[1][1] + bay_clr + 1.2 + shield_standoff_d/2 - (shield_w - shield_holes_dy)/2 + 0.1,
             plate_t + shield_standoff_h];
 function shield_xy(p) = [shield_o[0] + p[0], shield_o[1] + p[1]];
-shield_musb_c = [shield_o[1] + shield_musb_y, shield_o[2] + shield_musb_zc];   // Y, Z on the right wall
+shield_musb_c = [shield_o[0] + shield_musb_x, shield_o[2] + shield_musb_zc];   // X, Z on the back wall
 shield_musb_open = shield_musb_plug + [1, 1];
 shield_slot_top = shield_musb_c[1] + shield_musb_open[1]/2;
 assert(shield_o[1] + shield_w + shield_sw_out + shield_clr <= split_y, "battery shield switch hits the back wall");
@@ -245,10 +246,6 @@ module chamfer_prism(z0, z1, chb, cht)
 // rounded rectangle in the XZ plane through a wall at y0..y1, centred on c = [x, z]
 module xz_slot(c, s, r, y0, y1)
     translate([c[0], y1, c[1]]) rotate([90, 0, 0]) linear_extrude(y1 - y0)
-        offset(r) square([s[0] - 2*r, s[1] - 2*r], center = true);
-// same in the YZ plane through a wall at x0..x1, centred on c = [y, z]
-module yz_slot(c, s, r, x0, x1)
-    translate([x0, c[0], c[1]]) rotate([90, 0, 90]) linear_extrude(x1 - x0)
         offset(r) square([s[0] - 2*r, s[1] - 2*r], center = true);
 
 // controller-frame 2D -> world
@@ -456,8 +453,6 @@ module base_top_cuts() {
         translate([W/2 - 11, -1, H_b - 4]) cube([22, ctl_o[1] + 2, 10]);
         // ESP32 USB-C
         xz_slot(esp_usb_xz, esp_usb_open, 1.5, -1, wall + 1);
-        // battery shield micro-USB (charging) through the right wall
-        shield_charge_slot();
         // screw inserts
         for (p = base_bosses) translate([p[0], p[1], plate_t]) cylinder(d = insert_d, h = 2 + insert_depth);
         // ESP32 M3 pilots
@@ -479,12 +474,16 @@ module base_top_cuts() {
         knuckle_bodies("B", -1, grow = 0.2);
 }
 
-// The micro-USB sits under the board, too low for a hole above the floor and too far in for
-// the plug's metal alone, so the cable's overmold goes in up to the board end through a notch
-// open at the bottom edge.
-module shield_charge_slot()
-    yz_slot([shield_musb_c[0], (shield_slot_top - 1)/2], [shield_musb_open[0], shield_slot_top + 1], 2,
-            shield_o[0] + shield_l + 0.2, W + 1);
+// The micro-USB sits under the board, too low for a hole above the floor, so the cable's
+// overmold goes into the back wall through a notch open at the bottom edge. The full-width notch
+// starts just inside the wall, clear of the standoff beside it; in front of it only the plug's
+// metal passes, through a narrower gap in the alignment lip.
+module shield_charge_slot() {
+    xz_slot([shield_musb_c[0], (shield_slot_top - 1)/2], [shield_musb_open[0], shield_slot_top + 1], 2,
+            split_y - 0.3, D + 1);
+    xz_slot([shield_musb_c[0], (shield_slot_top - 1)/2], [shield_musb[0] + 1.5, shield_slot_top + 1], 0.5,
+            shield_o[1] + shield_w + 0.1, split_y);
+}
 
 /* ================= Base: bottom plate + back wall + hinge ================= */
 module sled_rim2d() difference() { offset(delta = -0.4) sled2d(); offset(delta = -2.0) sled2d(); }

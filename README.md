@@ -91,8 +91,10 @@ and the sleeve and end ledges holding the female header in the base.
   ESP32 **VIN** pin, and GND to an ESP32 **GND** pin. Shutting the lid presses the switch and
   opens NC, which cuts the power. Leave the shield's own slide switch **ON**; it is inside the
   case.
-- **Charging:** the shield's micro-USB faces the notch at the bottom of the right wall, at the
-  back. A normal micro-USB cable goes in through the notch; the device runs while it charges.
+- **Charging:** the shield's micro-USB opens out its long edge, so it faces the notch at the
+  bottom of the back wall, near the right end. Fit the shield with its USB-A end to the left
+  (the USB-A output stays inside). A normal micro-USB cable goes in through the notch; the
+  device runs while it charges.
 - **Programming:** the ESP32's USB-C faces the front-right opening. Shut the lid first (or pull
   the cell) so VIN and USB aren't both powered.
 - **Dock (suggested order, sled header and bay socket the same):** 1 GND, 2 3V3, 3 SDA,
