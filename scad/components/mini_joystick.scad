@@ -52,6 +52,11 @@ ctl_conn_x   = 44.8;
 ctl_conn     = [9.9, 6.0, 4.5];   // (est) housing X x Y x Z
 ctl_plug_out = 12;                // plug + wire bend past the board edge
 
+// 1x4 2.54 mm header on the back (G V SDA SCL), at the Y = 40 edge beside the PH2.0
+ctl_hdr_x  = 32.4;                // (est) centre, from the top-side pads 12.4 mm left of the PH2.0
+ctl_hdr    = [10.2, 2.6, 2.5];    // X (est) x Y (est) x Z below the PCB (measured)
+ctl_hdr_over = 0.3;               // (est) overhang past the board edge
+
 /* ---------- Derived ---------- */
 ctl_top_z      = ctl_pcb_t;
 ctl_stick_sweep_d = ctl_cap_d + 2 * (ctl_cap_top_z - ctl_stick_pivot_z) * sin(ctl_stick_tilt);
@@ -95,9 +100,13 @@ module ctl_back() color("#555", 0.4) translate([0, 0, -ctl_back_h]) linear_extru
     for (x = ctl_hole_xs) translate([x, ctl_hole_y]) circle(r = 4);
 }
 
+module ctl_pin_header()
+    color("#111") translate([ctl_hdr_x - ctl_hdr[0]/2, ctl_w + ctl_hdr_over - ctl_hdr[1], -ctl_hdr[2]]) cube(ctl_hdr);
+
 module mini_joystick(plug = true) {
     ctl_pcb();
     ctl_back();
+    ctl_pin_header();
     ctl_stick();
     ctl_buttons_model();
     ctl_connector(plug);

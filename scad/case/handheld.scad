@@ -584,7 +584,12 @@ module sled_tray_body() {
             }
             // PCB edge ledge + standoffs at the holes
             translate([0, 0, sled_z0 + sled_floor_t - 0.01]) linear_extrude(sled_standoff + 0.01) intersection() {
-                difference() { offset(r = sled_clr + 0.01) ctl_outline2d(); offset(delta = -0.8) ctl_outline2d(); }
+                difference() {
+                    offset(r = sled_clr + 0.01) ctl_outline2d();
+                    offset(delta = -0.8) ctl_outline2d();
+                    // gap for the 1x4 header on the PCB's back
+                    translate([ctl_hdr_x, ctl_w]) square([ctl_hdr[0] + 1, 2 * (ctl_hdr[1] + 0.5)], center = true);
+                }
                 offset(delta = -sled_wall + 0.01) sled2d();
             }
             for (x = ctl_hole_xs) translate([x, ctl_hole_y, sled_z0 + sled_floor_t - 0.01]) cylinder(d = 8, h = sled_standoff + 0.01);
