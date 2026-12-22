@@ -53,8 +53,8 @@ ctl_conn     = [9.9, 6.0, 4.5];   // (est) housing X x Y x Z
 ctl_plug_out = 12;                // plug + wire bend past the board edge
 
 // 1x4 2.54 mm header on the back (G V SDA SCL), at the Y = 40 edge beside the PH2.0
-ctl_hdr_x  = 32.4;                // (est) centre, from the top-side pads 12.4 mm left of the PH2.0
-ctl_hdr    = [10.2, 2.6, 2.5];    // X (est) x Y (est) x Z below the PCB (measured)
+ctl_hdr_x  = 33.5;                // centre: spans 28.5-38.5 from the stick-end edge
+ctl_hdr    = [10, 2.6, 2.5];      // X x Y (est) x Z below the PCB
 ctl_hdr_over = 0.3;               // (est) overhang past the board edge
 
 /* ---------- Derived ---------- */
