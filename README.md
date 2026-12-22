@@ -80,7 +80,7 @@ and the sleeve and end ledges holding the female header in the base.
 | 1 + 1 | 1×6 2.54 mm male header, 1×6 female header | dock: male in the sled tongue (pins down), female in the bay sleeve |
 | 1 | 6-wire male–female Dupont jumper | extension for playing with the sled out |
 | 2 | coin vibration motor 10 × 3.8 | pockets in the sled tray floor |
-| 1 | 12 × 8.5 mm buzzer | sleeve under the deck grille (left) |
+| 1 | 12 × 8.5 mm buzzer | sleeve under the deck grille (left), press in past the crush ribs |
 | 1 | NeoPixel on a ~10 mm round board | behind the window in the front wall (left) |
 | 1 | Omron SS-5GL | rib under the deck, back left |
 

@@ -89,13 +89,13 @@ motor_pocket_z = sled_floor_t - motor_t - 0.1;   // pocket bottom, above the tra
 mag_d = 6;     mag_t = 3;             // sled magnets (6 x 3)
 sled_mags = [[20, 7], [20, 33], [70, 7], [70, 33]];
 mag_recess = 0.6;                     // sled magnets sit this far up: softer pull
-mag_clr  = 0.2;                       // pocket over the magnet diameter
-mag_rib  = 0.15;                      // crush ribs reach this far inside the magnet diameter
+press_clr = 0.2;                      // press-fit pocket over the part diameter
+press_rib = 0.15;                     // crush ribs reach this far inside the part diameter
 
-// magnet pocket, press fit: a loose bore with 3 crush ribs that the magnet shaves to size
-module mag_pocket(d, h) difference() {
-    cylinder(d = d + mag_clr, h = h);
-    for (a = [0 : 120 : 240]) rotate(a) translate([d/2 - mag_rib + 0.3, 0, -1]) cylinder(d = 0.6, h = h + 2, $fn = 12);
+// press-fit pocket (magnets, buzzer): a loose bore with 3 crush ribs the part shaves to size
+module press_pocket(d, h) difference() {
+    cylinder(d = d + press_clr, h = h);
+    for (a = [0 : 120 : 240]) rotate(a) translate([d/2 - press_rib + 0.3, 0, -1]) cylinder(d = 0.6, h = h + 2, $fn = 12);
 }
 
 // dock: 1x6 male header in the tongue, 1x6 female socket in the bay floor
@@ -149,7 +149,6 @@ shield_wire_gap = 3;    // min. above the cell, under the deck: hinge wires pass
 
 // left wing
 buzzer_c = [19, 40];  buzzer_d = 12;  buzzer_h = 8.5;
-buzzer_gap = 0.2;     // base-bottom support tube stops this far under the buzzer
 pixel_c  = [19, 16];  pixel_pcb_d = 10;  pixel_window_d = 3;   // X, Z on the front wall
 ss_x0 = 8;            // SS-5GL lever hinge end
 plunger_d = 5;  plunger_collar_d = 8;  plunger_collar_t = 1.5;
@@ -293,7 +292,9 @@ module shield_placed() translate(shield_o) battery_shield();
 module ss5gl_placed(pressed = false)
     translate([ss_x0, ss_y0, ss_zh]) ss5gl(pressed ? ss_press : undef);
 
-module buzzer_placed() color("#111") translate([buzzer_c[0], buzzer_c[1], deck_z0 - buzzer_h]) cylinder(d = buzzer_d, h = buzzer_h);
+// crushed: the diameter after the press-fit ribs are shaved (for the fit check)
+module buzzer_placed(crushed = false) color("#111") translate([buzzer_c[0], buzzer_c[1], deck_z0 - buzzer_h])
+    cylinder(d = crushed ? buzzer_d - 2 * press_rib : buzzer_d, h = buzzer_h);
 
 module pixel_placed() color("White") translate([pixel_c[0], wall + 0.2, pixel_c[1]]) rotate([-90, 0, 0]) cylinder(d = pixel_pcb_d, h = 1.6);
 
@@ -407,7 +408,7 @@ module base_top_cuts() {
         // ESP32 M3 pilots
         for (h = esp_holes) let (p = esp_xy(h)) translate([p[0], p[1], esp_z0]) cylinder(d = m3_pilot, h = 7);
         // buzzer pocket + grille
-        translate([buzzer_c[0], buzzer_c[1], deck_z0 - buzzer_h - 1]) cylinder(d = buzzer_d + 0.3, h = buzzer_h + 1);
+        translate([buzzer_c[0], buzzer_c[1], deck_z0 - buzzer_h - 1]) press_pocket(buzzer_d, buzzer_h + 1);
         for (a = [0 : 60 : 359], r = [0, 3.2]) if (r > 0 || a == 0)
             translate([buzzer_c[0] + r*cos(a), buzzer_c[1] + r*sin(a), deck_z0 - 1]) cylinder(d = 1.6, h = deck_t + 2);
         // NeoPixel pocket + window
@@ -418,7 +419,7 @@ module base_top_cuts() {
         translate([plunger_xy[0], plunger_xy[1], deck_z0 - 1]) cylinder(d = plunger_d + 0.4, h = deck_t + 2);
         translate([plunger_xy[0], plunger_xy[1], H_b - plunger_len - 0.5]) cylinder(d = plunger_collar_d + 0.8, h = plunger_len);
         // lid magnets
-        for (p = lid_mags) translate([p[0], p[1], H_b - lmag_t - 0.2]) mag_pocket(lmag_d, 2);
+        for (p = lid_mags) translate([p[0], p[1], H_b - lmag_t - 0.2]) press_pocket(lmag_d, 2);
         // hinge: lid knuckles + the base knuckles (they belong to the bottom part)
         knuckle_cut("L", kn_clr);
         knuckle_bodies("B", -1, grow = 0.2);
@@ -440,13 +441,6 @@ module base_bottom_body() {
             prism_part(0, H_b, [-1, -1, -1], [W + 1, D + 1, plate_t]);
             prism_part(0, H_b, [-1, split_y, -1], [W + 1, D + 1, H_b + 1]);
             knuckle_bodies("B", -1);
-            // tube up to the buzzer's bottom rim: holds it up in the deck sleeve; leads + wires
-            // inside, out through the slot
-            translate([buzzer_c[0], buzzer_c[1], plate_t - 0.01]) difference() {
-                cylinder(d = buzzer_d, h = deck_z0 - buzzer_h - buzzer_gap - plate_t + 0.01);
-                translate([0, 0, -1]) cylinder(d = buzzer_d - 2.4, h = H_b);
-                translate([0, -1.5, 1]) cube([buzzer_d, 3, H_b]);
-            }
             // alignment lip inside the top shell's walls
             translate([0, 0, plate_t - 0.01]) linear_extrude(1.5)
                 difference() { offset(delta = -wall - 0.3) outline2d(); offset(delta = -wall - 1.5) outline2d(); }
@@ -493,7 +487,7 @@ module base_bottom_body() {
             translate([p[0], p[1], -1]) cylinder(d = m3_head_d, h = 1 + 3);
         }
         // sled magnets
-        for (m = sled_mags) at_ctl() translate([m[0], m[1], sled_z0 - mag_t - 0.1]) mag_pocket(mag_d, mag_t + 1);
+        for (m = sled_mags) at_ctl() translate([m[0], m[1], sled_z0 - mag_t - 0.1]) press_pocket(mag_d, mag_t + 1);
         // sleeve: wire exit at the bottom, socket ledges at the ends stay
         at_ctl() translate([dock_c[0] - hdr_len/2 + 0.7, dock_c[1] - 5, plate_t - 0.01]) cube([hdr_len - 1.4, 10, sock_z0 - plate_t + 0.02]);
     }
@@ -539,7 +533,7 @@ module lid_inner() {
         }
         translate([win_c[0] - win[0]/2, win_c[1] - win[1]/2, H_b - 1]) cube([win[0], win[1], lid_skin + 2]);
         for (p = lid_bosses) translate([p[0], p[1], lid_split - 2 - insert_depth]) cylinder(d = insert_d, h = insert_depth + 1);
-        for (p = lid_mags) translate([p[0], p[1], H_b - 0.01]) mag_pocket(lmag_d, lmag_t + 0.2);
+        for (p = lid_mags) translate([p[0], p[1], H_b - 0.01]) press_pocket(lmag_d, lmag_t + 0.2);
         // hinge
         knuckle_cut("B", kn_clr);
         knuckle_bodies("L", 1, grow = 0.2);
@@ -640,7 +634,7 @@ module sled_tray_body() {
             rotate(motor_wire_a[i]) translate([0, -(motor_tab[1] + 1)/2, 0])
                 cube([motor_d/2 + motor_tab[0] + motor_bend, motor_tab[1] + 1, motor_t + 1]);
         }
-        for (m = sled_mags) translate([m[0], m[1], sled_z0 - 1]) mag_pocket(mag_d, 1 + mag_t + mag_recess);
+        for (m = sled_mags) translate([m[0], m[1], sled_z0 - 1]) press_pocket(mag_d, 1 + mag_t + mag_recess);
         // dock: pocket for the base sleeve, slot for the header pins
         translate([dock_c[0], dock_c[1], sled_z0 - 1]) linear_extrude(dock_pocket_top - sled_z0 + 1) square(dock_pocket, center = true);
         hull() {   // lead-in chamfer
@@ -695,8 +689,8 @@ module plunger()
 module base_parts() { base_top(); base_bottom_body(); }
 module lid_parts()  { lid_inner(); lid_outer_body(); }
 
-module components_base() {
-    esp32_placed(); shield_placed(); ss5gl_placed(); buzzer_placed(); pixel_placed(); at_ctl() dock_socket();
+module components_base(crushed = false) {
+    esp32_placed(); shield_placed(); ss5gl_placed(); buzzer_placed(crushed); pixel_placed(); at_ctl() dock_socket();
 }
 
 // coin motors upside down in their floor pockets: tab at the bottom, wires bending up at its end
@@ -737,7 +731,7 @@ if (part == "assembly") {
     if (fit_i < 0 || fit_i == 1) intersection() { lid_inner(); lid_outer_body(); }
     if (fit_i < 0 || fit_i == 2) intersection() { at_ctl() { sled_tray_body(); sled_cover(); } base_parts(); }
     if (fit_i < 0 || fit_i == 3) intersection() { at_ctl() sled_tray_body(); at_ctl() sled_cover(); }
-    if (fit_i < 0 || fit_i == 4) intersection() { base_parts(); components_base(); }
+    if (fit_i < 0 || fit_i == 4) intersection() { base_parts(); components_base(crushed = true); }
     if (fit_i < 0 || fit_i == 5) intersection() { at_ctl() { sled_tray_body(); sled_cover(); } sled_components(); }
     if (fit_i < 0 || fit_i == 6) intersection() { lid_parts(); display_placed(); }
     if (fit_i < 0 || fit_i == 7) intersection() { lid_parts(); sled_components(); }
