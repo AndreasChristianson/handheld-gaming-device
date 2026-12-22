@@ -95,6 +95,7 @@ sock_h      = 8.5;
 sock_wall   = 1.0;
 sock_clr    = 0.1;
 dock_plate_t = 1.0;
+hdr_well_h  = 1.5;                    // locating wall around the header plastic
 
 // lid magnets (5 x 1.5)
 lmag_d = 5;  lmag_t = 1.5;
@@ -541,6 +542,11 @@ module sled_tray_body() {
             // dock pocket walls + header plate
             translate([dock_c[0], dock_c[1], (sled_z0 + hdr_z0)/2])
                 cube([dock_pocket[0] + 2.4, dock_pocket[1] + 2.4, hdr_z0 - sled_z0], center = true);
+            // well that locates the header's plastic strip; glue it in
+            translate([dock_c[0], dock_c[1], hdr_z0 - 0.01]) linear_extrude(hdr_well_h + 0.01) difference() {
+                square([hdr_len + 0.3 + 1.6, hdr_body + 0.3 + 1.6], center = true);
+                square([hdr_len + 0.3, hdr_body + 0.3], center = true);
+            }
         }
         // stick-end hole: M4 from the top into an M4 insert; the other hole: M4 from below
         // into the cover; the tongue column: M3 from below into the cover
