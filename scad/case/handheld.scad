@@ -6,8 +6,7 @@
 //       buzzer + NeoPixel + lid switch (left wing).
 // Lid:  3.2" screen right of centre; a cup left of it takes the joystick cap when shut.
 // Sled: the controller screws into a tray + cover (a small gamepad on its own). Screws:
-//       M4x6 from the top through the PCB's stick-end hole into an M4 insert in the tray;
-//       M4x12 from below through the other PCB hole into an M4 insert in the cover post;
+//       2x M4x12 from below through the PCB holes into M4 inserts in the cover posts;
 //       M3x14 from below through the tongue column into the cover. The sled drops
 //       into the bay, 4 magnet pairs hold it, and a 1x6 2.54 mm header in its tongue plugs
 //       into a socket in the bay floor. Undocked, a 6-wire Dupont extension joins the two.
@@ -599,10 +598,8 @@ module sled_tray_body() {
                 square([hdr_len + 0.3, hdr_body + 0.3], center = true);
             }
         }
-        // stick-end hole: M4 from the top into an M4 insert; the other hole: M4 from below
-        // into the cover; the tongue column: M3 from below into the cover
-        translate([ctl_hole_xs[0], ctl_hole_y, ctl_z0 - m4_insert_depth]) cylinder(d = m4_insert_d, h = m4_insert_depth + 0.01);
-        translate([ctl_hole_xs[1], ctl_hole_y, sled_z0 - 1]) {
+        // all from below into inserts in the cover: M4 through the PCB holes, M3 up the tongue column
+        for (x = ctl_hole_xs) translate([x, ctl_hole_y, sled_z0 - 1]) {
             cylinder(d = m4_clear, h = 30);
             cylinder(d = m4_head_d, h = 1 + 3.2);
         }
@@ -637,18 +634,21 @@ module sled_cover() {
             // lip into the tray
             translate([0, 0, cover_z0 - 2]) linear_extrude(2.01)
                 difference() { offset(delta = -sled_wall - 0.2) sled2d(); offset(delta = -sled_wall - 1.4) sled2d(); }
-            // posts: onto the PCB at its button-end hole, onto the tongue column (inside the tray walls)
+            // posts: onto the PCB at both holes, onto the tongue column (inside the tray walls)
             intersection() {
                 union() {
-                    translate([ctl_hole_xs[1], ctl_hole_y, ctl_z0 + ctl_pcb_t]) cylinder(d = 8.5, h = cover_z0 - ctl_z0 - ctl_pcb_t + 0.01);
+                    for (x = ctl_hole_xs) translate([x, ctl_hole_y, ctl_z0 + ctl_pcb_t]) cylinder(d = 8.5, h = cover_z0 - ctl_z0 - ctl_pcb_t + 0.01);
                     translate([tongue_post[0], tongue_post[1], tongue_post_z + 0.1]) cylinder(d = 6.5, h = cover_z0 - tongue_post_z - 0.1 + 0.01);
                 }
                 translate([0, 0, sled_z0]) linear_extrude(H_b) offset(delta = -sled_wall - 0.1) sled2d();
             }
         }
+        // the stick-end post sits at the stick opening's edge: full round around the insert, trimmed
+        // to the opening above it so the opening stays a clean round hole
+        translate([ctl_stick_c[0], ctl_stick_c[1], ctl_z0 + ctl_pcb_t + m4_insert_depth]) cylinder(d = stick_hole_d, h = 10);
         translate([ctl_stick_c[0], ctl_stick_c[1], cover_z0 - 3]) cylinder(d = stick_hole_d, h = 10);
         for (p = ctl_btn_pos) translate([p[0], p[1], cover_z0 - 3]) cylinder(d = btn_hole_d, h = 10);
-        translate([ctl_hole_xs[1], ctl_hole_y, ctl_z0 + ctl_pcb_t - 0.01]) cylinder(d = m4_insert_d, h = m4_insert_depth);
+        for (x = ctl_hole_xs) translate([x, ctl_hole_y, ctl_z0 + ctl_pcb_t - 0.01]) cylinder(d = m4_insert_d, h = m4_insert_depth);
         translate([tongue_post[0], tongue_post[1], tongue_post_z + 0.09]) cylinder(d = insert_d, h = insert_depth);
     }
 }

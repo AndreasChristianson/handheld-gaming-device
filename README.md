@@ -68,9 +68,9 @@ and the sleeve and end ledges holding the female header in the base.
 | Qty | Item | Where |
 |---|---|---|
 | 20 | M3 heat-set insert, 5 mm OD × 4 mm | base top (7), lid inner (6), lid knuckles (2), sled cover tongue post (1), battery standoffs in the base bottom (4) |
-| 2 | M4 heat-set insert, 6.3 mm OD (5.6 mm pilot), ≤ 6 mm long | sled tray (stick end), sled cover post |
+| 2 | M4 heat-set insert, 6.3 mm OD (5.6 mm pilot), ≤ 6 mm long | sled cover posts |
 | 17 | M3 × 6 | base bottom → top (7), lid outer → inner (6), battery shield → standoffs (4, from the top) |
-| 1 + 1 | M4 × 6, M4 × 12 | controller: stick-end hole → tray (from the top); other hole → cover (from below) |
+| 2 | M4 × 12 | controller: both PCB holes → cover (from below) |
 | 1 | M3 × 14 | sled tongue column → cover, from below |
 | 2 | M3 × 20 | hinge pins, from the ends |
 | 4 | M3 × 8 | ESP32 → standoffs under the deck, from below; they cut their own thread in 2.6 mm pilots |
