@@ -56,7 +56,7 @@ lid_plate_t = 2.0; // lid outer plate
 // fasteners
 m3_clear  = 3.4;
 m3_head_d = 6.2;
-cup_wall  = 1.2;   // base-bottom screw cups: wall round the head counterbore
+screw_cup_wall = 1.2;   // base-bottom screw cups: wall round the head counterbore
 insert_d  = 4.1;   // heat-set pilot for 5 mm OD M3 inserts
 insert_depth = 6;  // 4 mm insert + room for melt
 m2_pilot  = 1.8;   // M2 self-tapping into plastic
@@ -505,7 +505,7 @@ module base_bottom_body() {
             // cups under the top shell's screw bosses: the head counterbore runs 1 mm above the
             // floor, so each cup keeps a solid wall round it (a thinner one printed as a floating ring)
             intersection() {
-                for (p = base_bosses) translate([p[0], p[1], 0]) cylinder(d = max(p[2], m3_head_d + 2 * cup_wall), h = plate_t + 2);
+                for (p = base_bosses) translate([p[0], p[1], 0]) cylinder(d = max(p[2], m3_head_d + 2 * screw_cup_wall), h = plate_t + 2);
                 interior(0, plate_t + 2, -0.05);
             }
             // sled rim and magnet bosses
