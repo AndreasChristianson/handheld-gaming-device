@@ -149,6 +149,7 @@ shield_wire_gap = 3;    // min. above the cell, under the deck: hinge wires pass
 
 // left wing
 buzzer_c = [19, 40];  buzzer_d = 12;  buzzer_h = 8.5;
+buzzer_gap = 0.2;     // base-bottom support tube stops this far under the buzzer
 pixel_c  = [19, 16];  pixel_pcb_d = 10;  pixel_window_d = 3;   // X, Z on the front wall
 ss_x0 = 8;            // SS-5GL lever hinge end
 plunger_d = 5;  plunger_collar_d = 8;  plunger_collar_t = 1.5;
@@ -439,6 +440,13 @@ module base_bottom_body() {
             prism_part(0, H_b, [-1, -1, -1], [W + 1, D + 1, plate_t]);
             prism_part(0, H_b, [-1, split_y, -1], [W + 1, D + 1, H_b + 1]);
             knuckle_bodies("B", -1);
+            // tube up to the buzzer's bottom rim: holds it up in the deck sleeve; leads + wires
+            // inside, out through the slot
+            translate([buzzer_c[0], buzzer_c[1], plate_t - 0.01]) difference() {
+                cylinder(d = buzzer_d, h = deck_z0 - buzzer_h - buzzer_gap - plate_t + 0.01);
+                translate([0, 0, -1]) cylinder(d = buzzer_d - 2.4, h = H_b);
+                translate([0, -1.5, 1]) cube([buzzer_d, 3, H_b]);
+            }
             // alignment lip inside the top shell's walls
             translate([0, 0, plate_t - 0.01]) linear_extrude(1.5)
                 difference() { offset(delta = -wall - 0.3) outline2d(); offset(delta = -wall - 1.5) outline2d(); }
