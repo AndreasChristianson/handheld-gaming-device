@@ -114,4 +114,11 @@ These come from photos or datasheet drawings, not calipers. They are marked `(es
 - display: LCD offset along the board (`disp_lcd_x0`), header position
 - ESP32: mounting-hole positions, BOOT/EN button positions
 - battery shield: holder position on the board, USB-A overhang, slide-switch position,
-  height of the parts on the back (the standoffs are 4 mm tall)
+  height of the parts on the back (the standoffs are 4 mm tall), micro-USB and charge-LED
+  positions
+
+## To do
+
+- Charge LEDs: L1 lights red while charging. Once a charge finishes, note whether L2 lights
+  and in what colour, then add a legend next to the floor window on the case bottom
+  (e.g. "red = charging, green = full").
