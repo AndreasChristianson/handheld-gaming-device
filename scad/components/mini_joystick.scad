@@ -18,8 +18,7 @@ ctl_pcb_t = 1.5;
 ctl_back_h = 2.5;   // tallest part / solder on the back
 
 // thumbstick
-ctl_stick_c      = [16, 20];   // (est) 4 mm off the round end's centre, toward the tip: a print with 20 had the cap
-                               // against the stick-end side of its hole while the button holes lined up
+ctl_stick_c      = [20, 20];   // (est) centred in the round end
 ctl_cap_d        = 24.2;
 ctl_cap_bottom_z = 14.5;
 ctl_cap_top_z    = 27;
@@ -32,7 +31,7 @@ ctl_btn_top_z = 13.8;
 ctl_btn_cap_d = 12;      // (est)
 ctl_btn_body  = 12;      // switch body, square
 ctl_btn_body_h = 4.3;
-ctl_btn_c     = [64.5, 20];   // (est) centre of the diamond
+ctl_btn_c     = [68.5, 20];   // centre of the diamond: blue (X) measured ~34 mm from the button-end edge
 ctl_btn_r     = 12.5;         // (est) centre-to-button distance; 13.5 printed with every cap sitting toward the
                               // diamond centre in its hole (by 0.6-1.5 mm in the photo)
 // [name, colour, offset from the diamond centre]
@@ -46,7 +45,7 @@ ctl_buttons = [
 // mounting holes
 ctl_hole_d  = 4.5;
 ctl_hole_y  = 7.6;        // centre from the Y = 0 edge (5.8 edge gap + r, and 30.5 to the far side)
-ctl_hole_xs = [29, 52.7]; // (est)
+ctl_hole_xs = [33, 57];
 
 // PH2.0 4-pin, side entry; the plug comes in from +Y
 ctl_conn_x   = 44.8;
