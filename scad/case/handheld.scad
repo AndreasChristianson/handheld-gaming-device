@@ -79,8 +79,13 @@ tongue_post = [35, 49.5];             // cover screw column, clear of the PH2.0 
 tongue_post_z = 22;                   // tray column top / cover post bottom
 stick_hole_d = 32;    // cap sweep at full tilt (est. 20 deg about a pivot 5 mm above the PCB)
 btn_hole_d  = ctl_btn_cap_d + 1.4;
-motor_d = 10;  motor_t = 3.8;
+motor_d = 9.8;  motor_t = 3.8;        // coin motor incl. its tape (measured)
 motors  = [[20, 20], [70, 20]];       // controller frame, under the round ends
+// tape + wire side down; the solder tab and the wires leave at the bottom, into a trench
+motor_tab   = [2.2, 2.5];             // tab: out past the rim, width (measured)
+motor_bend  = 2.5;                    // past the tab: the wires turn up here
+motor_wire_a = [0, 180];              // trench direction per motor: toward the middle of the tray
+motor_pocket_z = sled_floor_t - motor_t - 0.1;   // pocket bottom, above the tray bottom
 mag_d = 6;     mag_t = 3;             // sled magnets (6 x 3)
 sled_mags = [[20, 7], [20, 33], [70, 7], [70, 33]];
 mag_recess = 0.6;                     // sled magnets sit this far up: softer pull
@@ -621,7 +626,12 @@ module sled_tray_body() {
             cylinder(d = m3_head_d, h = 1 + 3.2);
         }
         // coin motors (from above), magnets (from below)
-        for (m = motors) translate([m[0], m[1], sled_z0 + sled_floor_t - motor_t - 0.1]) cylinder(d = motor_d + 0.6, h = motor_t + 1);
+        for (i = [0 : len(motors) - 1]) translate([motors[i][0], motors[i][1], sled_z0 + motor_pocket_z]) {
+            cylinder(d = motor_d + 0.6, h = motor_t + 1);
+            // trench for the tab and the wire bend, open to the floor top so the wires come up
+            rotate(motor_wire_a[i]) translate([0, -(motor_tab[1] + 1)/2, 0])
+                cube([motor_d/2 + motor_tab[0] + motor_bend, motor_tab[1] + 1, motor_t + 1]);
+        }
         for (m = sled_mags) translate([m[0], m[1], sled_z0 - 1]) mag_pocket(mag_d, 1 + mag_t + mag_recess);
         // dock: pocket for the base sleeve, slot for the header pins
         translate([dock_c[0], dock_c[1], sled_z0 - 1]) linear_extrude(dock_pocket_top - sled_z0 + 1) square(dock_pocket, center = true);
@@ -681,8 +691,16 @@ module components_base() {
     esp32_placed(); shield_placed(); ss5gl_placed(); buzzer_placed(); pixel_placed(); at_ctl() dock_socket();
 }
 
+// coin motors upside down in their floor pockets: tab at the bottom, wires bending up at its end
+module motors_placed() at_ctl() for (i = [0 : len(motors) - 1])
+    translate([motors[i][0], motors[i][1], sled_z0 + motor_pocket_z]) rotate(motor_wire_a[i]) {
+        color("Silver") cylinder(d = motor_d, h = motor_t);
+        color("Tan") translate([0, -motor_tab[1]/2, 0]) cube([motor_d/2 + motor_tab[0], motor_tab[1], 0.6]);
+        color("Red") translate([motor_d/2 + motor_tab[0] + 0.6, 0, 0.3]) cylinder(d = 0.8, h = motor_t + 1);
+    }
+
 // everything the sled carries, placed docked (add sled_lift to lift it with the sled)
-module sled_components() { controller_placed(); at_ctl() dock_header(); }
+module sled_components() { controller_placed(); at_ctl() dock_header(); motors_placed(); }
 
 if (part == "assembly") {
     color("SlateGray") base_top();
