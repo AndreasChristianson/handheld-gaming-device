@@ -403,7 +403,8 @@ module base_top_features() {
             // NeoPixel locating ring on the front wall
             translate([pixel_c[0], wall - 0.01, pixel_c[1]]) rotate([-90, 0, 0]) cylinder(d = pixel_pcb_d + 2.6, h = 1.8);
             // lid switch rib, plunger guide boss
-            box([ss_x0 - 2, ss_y0 + ss_t, ss_zh - 5], [ss_x0 + ss_l + 2, ss_y0 + ss_t + 1.8, deck_z0 + 0.01]);
+            // runs out to the left wall (0.5 mm into it) for stiffness
+            box([wall - 0.5, ss_y0 + ss_t, ss_zh - 5], [ss_x0 + ss_l + 2, ss_y0 + ss_t + 1.8, deck_z0 + 0.01]);
             // lid magnet bosses
             for (p = lid_mags) translate([p[0], p[1], deck_z0 - 1.5]) cylinder(d = lmag_d + 3, h = 1.51);
 }
