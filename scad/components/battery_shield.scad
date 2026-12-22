@@ -33,9 +33,12 @@ shield_usba_y = 14.2;             // (est) centre
 
 // micro-USB receptacle underneath, mouth out the Y = shield_w edge, near the X = shield_l end
 shield_musb = [7.5, 5.0, 2.6];    // X (along the edge) x Y (depth) x Z (std)
-shield_musb_x = shield_l - 9.2;   // (est) centre, from the bottom-side photo
+shield_musb_x = shield_l - 10.2;  // (est) centre, from the bottom-side photos
 shield_musb_over = 0.5;           // (est) mouth past the board edge
 shield_musb_plug = [11, 8];       // charging cable's overmold, width x height
+
+// charge indicator LEDs L1 + L2 (0603) underneath, side by side across the board
+shield_leds = [[61, 16.1], [61, 18.5]];   // (est) X, Y centres, from the bottom-side photos
 
 // slide switch on the Y = shield_w edge
 shield_sw = [7, 4, 3];            // (est) X x Y x Z body on top
@@ -61,6 +64,7 @@ module battery_shield() {
         translate([shield_musb_x - shield_musb[0]/2, shield_w + shield_musb_over - shield_musb[1], -shield_musb[2]]) cube(shield_musb);
     }
     color("#333") translate([shield_sw_x - shield_sw[0]/2, shield_w + shield_sw_out - shield_sw[1], shield_pcb_t]) cube(shield_sw);
+    color("Red") for (p = shield_leds) translate([p[0] - 0.8, p[1] - 0.4, -0.5]) cube([1.6, 0.8, 0.5]);
     // back-side parts, inside the hole corners
     color("DimGray", 0.5) translate([6, 5, -shield_back_h]) cube([shield_l - 12, shield_w - 10, shield_back_h]);
 }

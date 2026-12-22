@@ -47,6 +47,9 @@ ctl_hole_d  = 4.5;
 ctl_hole_y  = 7.6;        // centre from the Y = 0 edge (5.8 edge gap + r, and 30.5 to the far side)
 ctl_hole_xs = [33, 57];
 
+// "Power" LED (0603) on top, between the mounting holes, in line with them
+ctl_pwr_led = [44, ctl_hole_y];   // (est) from the top-down photo
+
 // PH2.0 4-pin, side entry; the plug comes in from +Y
 ctl_conn_x   = 44.8;
 ctl_conn     = [9.9, 6.0, 4.5];   // (est) housing X x Y x Z
@@ -103,8 +106,12 @@ module ctl_back() color("#555", 0.4) translate([0, 0, -ctl_back_h]) linear_extru
 module ctl_pin_header()
     color("#111") translate([ctl_hdr_x - ctl_hdr[0]/2, ctl_w + ctl_hdr_over - ctl_hdr[1], -ctl_hdr[2]]) cube(ctl_hdr);
 
+module ctl_power_led()
+    color("Red") translate([ctl_pwr_led[0] - 0.8, ctl_pwr_led[1] - 0.4, ctl_top_z]) cube([1.6, 0.8, 0.5]);
+
 module mini_joystick(plug = true) {
     ctl_pcb();
+    ctl_power_led();
     ctl_back();
     ctl_pin_header();
     ctl_stick();

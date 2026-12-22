@@ -79,6 +79,7 @@ tongue_post = [35, 49.5];             // cover screw column, clear of the PH2.0 
 tongue_post_z = 22;                   // tray column top / cover post bottom
 stick_hole_d = 32;    // cap sweep at full tilt (est. 20 deg about a pivot 5 mm above the PCB)
 btn_hole_d  = ctl_btn_cap_d + 1.4;
+led_window_d = 3;     // round windows over indicator LEDs (controller power, shield charge)
 motor_d = 9.8;  motor_t = 3.8;        // coin motor incl. its tape (measured)
 motors  = [[20, 20], [70, 20]];       // controller frame, under the round ends
 // tape + wire side down; the solder tab and the wires leave at the bottom, into a trench
@@ -525,6 +526,9 @@ module base_bottom_body() {
         for (h = shield_holes) let (p = shield_xy(h))
             translate([p[0], p[1], shield_o[2] - insert_depth]) cylinder(d = insert_d, h = insert_depth + 0.01);
         shield_charge_slot();
+        // window in the floor under the shield's charge LEDs (they face down)
+        let (a = shield_xy(shield_leds[0]), b = shield_xy(shield_leds[1]))
+            hull() for (p = [a, b]) translate([p[0], p[1], -1]) cylinder(d = led_window_d, h = plate_t + 2);
         // knuckle sweep of the lid's knuckles through the back wall
         knuckle_cut("L", kn_sweep);
         // hinge screws: counterbore + clearance through the outer base knuckles
@@ -727,6 +731,8 @@ module sled_cover() {
         translate([ctl_stick_c[0], ctl_stick_c[1], ctl_z0 + ctl_pcb_t + m4_insert_depth]) cylinder(d = stick_hole_d, h = 10);
         translate([ctl_stick_c[0], ctl_stick_c[1], cover_z0 - 3]) cylinder(d = stick_hole_d, h = 10);
         for (p = ctl_btn_pos) translate([p[0], p[1], cover_z0 - 3]) cylinder(d = btn_hole_d, h = 10);
+        // window over the controller's power LED
+        translate([ctl_pwr_led[0], ctl_pwr_led[1], cover_z0 - 3]) cylinder(d = led_window_d, h = 10);
         for (x = ctl_hole_xs) translate([x, ctl_hole_y, ctl_z0 + ctl_pcb_t - 0.01]) cylinder(d = m4_insert_d, h = m4_insert_depth);
         translate([tongue_post[0], tongue_post[1], tongue_post_z + 0.09]) cylinder(d = insert_d, h = insert_depth);
     }
