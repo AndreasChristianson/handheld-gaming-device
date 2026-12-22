@@ -81,7 +81,7 @@ and the sleeve and end ledges holding the female header in the base.
 | 1 | 6-wire male–female Dupont jumper | extension for playing with the sled out |
 | 2 | coin vibration motor 10 × 3.8 | pockets in the sled tray floor |
 | 1 | 12 × 8.5 mm buzzer | sleeve under the deck grille (left), press in past the crush ribs |
-| 1 | NeoPixel on a ~10 mm round board | behind the window in the front wall (left) |
+| 1 | NeoPixel (5050) on a ~9.5 mm break-away octagon board | slot behind the window in the front wall (left): LED toward the wall, slide it up into the slot before closing the case; a post on the base bottom holds it up |
 | 1 | Omron SS-5GL | rib under the deck, back left |
 
 ## Wiring

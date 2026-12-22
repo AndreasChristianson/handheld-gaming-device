@@ -149,7 +149,19 @@ shield_wire_gap = 3;    // min. above the cell, under the deck: hinge wires pass
 
 // left wing
 buzzer_c = [19, 40];  buzzer_d = 12;  buzzer_h = 8.5;
-pixel_c  = [19, 16];  pixel_pcb_d = 10;  pixel_window_d = 3;   // X, Z on the front wall
+pixel_c  = [19, 16];  pixel_window_d = 3;   // X, Z of the LED centre on the front wall
+// NeoPixel: break-away octagon board, LED facing the wall (measured: 9.2-9.8 across the flats,
+// 1 mm PCB, 2.6 mm PCB + LED). Held in a vertical slot on the wall: it slides up from below to
+// the slot's top stop, and a post on the base bottom keeps it from dropping.
+pixel_flats = 9.8;    // largest across-flats
+pixel_min   = 9.2;    // smallest across-flats: the lips must still overlap this
+pixel_pcb_t = 1.0;
+pixel_led   = [5, 1.6];   // 5050 LED: side, height off the PCB
+pixel_slot_w = pixel_flats + 0.3;     // groove width
+pixel_lip_w  = pixel_min - 1.2;       // opening between the lips (overlap >= 0.6 a side)
+pixel_v_pcb  = pixel_led[1] + 0.2;    // PCB front face, from the wall's inner face
+pixel_v_lip  = pixel_v_pcb + pixel_pcb_t + 0.2;
+pixel_rail   = 1.2;                   // rail wall beside the groove
 ss_x0 = 8;            // SS-5GL lever hinge end
 plunger_d = 5;  plunger_collar_d = 8;  plunger_collar_t = 1.5;
 ss_press = 7.8;       // lever pressed to this above the hole line (OP 8.8 +- 0.8, OT 1.0)
@@ -310,7 +322,34 @@ module ss5gl_placed(pressed = false)
 module buzzer_placed(crushed = false) color("#111") translate([buzzer_c[0], buzzer_c[1], deck_z0 - buzzer_h])
     cylinder(d = crushed ? buzzer_d - 2 * press_rib : buzzer_d, h = buzzer_h);
 
-module pixel_placed() color("White") translate([pixel_c[0], wall + 0.2, pixel_c[1]]) rotate([-90, 0, 0]) cylinder(d = pixel_pcb_d, h = 1.6);
+// (u, v, z) frame of the slot: u along the wall (X), v into the case from the wall's inner face
+module at_pixel() translate([pixel_c[0], wall, pixel_c[1]]) children();
+
+module pixel_placed() at_pixel() {
+    color("White") translate([0, pixel_v_pcb, 0]) rotate([-90, 0, 0]) rotate(22.5) cylinder(d = pixel_flats / cos(22.5), h = pixel_pcb_t, $fn = 8);
+    color("Ivory") translate([-pixel_led[0]/2, pixel_v_pcb - pixel_led[1], -pixel_led[0]/2]) cube([pixel_led[0], pixel_led[1], pixel_led[0]]);
+}
+
+// slot rails, inside the front wall: LED gap, PCB groove, lips; closed at the top, open below
+module pixel_slot() at_pixel() {
+    zb = -pixel_flats/2 - 0.5;   // rails start under the board
+    zt = pixel_flats/2 + 0.2;    // top stop
+    difference() {
+        translate([-pixel_slot_w/2 - pixel_rail, -0.5, zb]) cube([pixel_slot_w + 2*pixel_rail, pixel_v_lip + 1 + 0.5, deck_z0 - pixel_c[1] - zb + 0.01]);
+        // gap for the LED, open to the wall
+        translate([-pixel_lip_w/2, 0.01, zb - 1]) cube([pixel_lip_w, pixel_v_pcb + 0.01, zt - zb + 1]);
+        // PCB groove
+        translate([-pixel_slot_w/2, pixel_v_pcb - 0.1, zb - 1]) cube([pixel_slot_w, pixel_pcb_t + 0.3, zt - zb + 1]);
+        // between the lips: the back of the board (pads, wires)
+        translate([-pixel_lip_w/2, pixel_v_pcb, zb - 1]) cube([pixel_lip_w, 10, zt - zb + 1]);
+    }
+}
+
+// base-bottom post under the slot: the board rests on it
+module pixel_post() at_pixel() {
+    z0 = plate_t - 0.01 - pixel_c[1];
+    translate([-2.5, pixel_v_pcb, z0]) cube([5, pixel_v_lip + 1 - pixel_v_pcb, -pixel_flats/2 - 0.3 - z0]);
+}
 
 // dock connector, both halves; positions in the controller frame (at_ctl), docked
 module dock_pins(z0, h) for (i = [0 : hdr_n - 1])
@@ -400,8 +439,8 @@ module base_top_features() {
                 translate([p[0], p[1], esp_z0 + esp_pcb_t]) cylinder(d = esp_standoff_d, h = deck_z0 - esp_z0 - esp_pcb_t + 0.01);
             // buzzer sleeve
             translate([buzzer_c[0], buzzer_c[1], deck_z0 - buzzer_h - 0.5]) cylinder(d = buzzer_d + 2.8, h = buzzer_h + 0.5 + 0.01);
-            // NeoPixel locating ring on the front wall
-            translate([pixel_c[0], wall - 0.01, pixel_c[1]]) rotate([-90, 0, 0]) cylinder(d = pixel_pcb_d + 2.6, h = 1.8);
+            // NeoPixel slot on the front wall
+            pixel_slot();
             // lid switch rib, plunger guide boss
             // runs out to the left wall (0.5 mm into it) for stiffness
             box([wall - 0.5, ss_y0 + ss_t, ss_zh - 5], [ss_x0 + ss_l + 2, ss_y0 + ss_t + 1.8, deck_z0 + 0.01]);
@@ -427,8 +466,7 @@ module base_top_cuts() {
         translate([buzzer_c[0], buzzer_c[1], deck_z0 - buzzer_h - 1]) press_pocket(buzzer_d, buzzer_h + 1);
         for (a = [0 : 60 : 359], r = [0, 3.2]) if (r > 0 || a == 0)
             translate([buzzer_c[0] + r*cos(a), buzzer_c[1] + r*sin(a), deck_z0 - 1]) cylinder(d = 1.6, h = deck_t + 2);
-        // NeoPixel pocket + window
-        translate([pixel_c[0], wall, pixel_c[1]]) rotate([-90, 0, 0]) cylinder(d = pixel_pcb_d + 0.4, h = 2);
+        // NeoPixel window
         translate([pixel_c[0], -1, pixel_c[1]]) rotate([-90, 0, 0]) cylinder(d = pixel_window_d, h = wall + 2);
         // lid switch: M2 pilots through the rib, plunger hole
         for (x = ss_hole_xs) translate([ss_x0 + x, ss_y0 + ss_t - 0.01, ss_zh]) rotate([-90, 0, 0]) cylinder(d = m2_pilot, h = 3);
@@ -457,6 +495,7 @@ module base_bottom_body() {
             prism_part(0, H_b, [-1, -1, -1], [W + 1, D + 1, plate_t]);
             prism_part(0, H_b, [-1, split_y, -1], [W + 1, D + 1, H_b + 1]);
             knuckle_bodies("B", -1);
+            pixel_post();
             // alignment lip inside the top shell's walls
             translate([0, 0, plate_t - 0.01]) linear_extrude(1.5)
                 difference() { offset(delta = -wall - 0.3) outline2d(); offset(delta = -wall - 1.5) outline2d(); }
