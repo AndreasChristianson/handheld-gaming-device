@@ -75,8 +75,8 @@ and the sleeve and end ledges holding the female header in the base.
 | 2 | M3 × 20 | hinge pins, from the ends |
 | 4 | M3 × 8 | ESP32 → standoffs under the deck, from below; they cut their own thread in 2.6 mm pilots |
 | 2 | M2 × 8 self-tapping | lid switch |
-| 8 | 6 × 3 mm magnet | sled bottom + bay floor (glue in, mind the polarity) |
-| 4 | 5 × 1.5 mm magnet | lid latch: deck front corners + lid face |
+| 8 | 6 × 3 mm magnet | sled bottom + bay floor (press in past the crush ribs, mind the polarity) |
+| 4 | 5 × 1.5 mm magnet | lid latch: deck front corners + lid face (press in) |
 | 1 + 1 | 1×6 2.54 mm male header, 1×6 female header | dock: male in the sled tongue (pins down), female in the bay sleeve |
 | 1 | 6-wire male–female Dupont jumper | extension for playing with the sled out |
 | 2 | coin vibration motor 10 × 3.8 | pockets in the sled tray floor |

@@ -84,6 +84,14 @@ motors  = [[20, 20], [70, 20]];       // controller frame, under the round ends
 mag_d = 6;     mag_t = 3;             // sled magnets (6 x 3)
 sled_mags = [[20, 7], [20, 33], [70, 7], [70, 33]];
 mag_recess = 0.6;                     // sled magnets sit this far up: softer pull
+mag_clr  = 0.2;                       // pocket over the magnet diameter
+mag_rib  = 0.15;                      // crush ribs reach this far inside the magnet diameter
+
+// magnet pocket, press fit: a loose bore with 3 crush ribs that the magnet shaves to size
+module mag_pocket(d, h) difference() {
+    cylinder(d = d + mag_clr, h = h);
+    for (a = [0 : 120 : 240]) rotate(a) translate([d/2 - mag_rib + 0.3, 0, -1]) cylinder(d = 0.6, h = h + 2, $fn = 12);
+}
 
 // dock: 1x6 male header in the tongue, 1x6 female socket in the bay floor
 dock_c      = [58.5, 47];             // controller frame, header runs along X
@@ -404,7 +412,7 @@ module base_top_cuts() {
         translate([plunger_xy[0], plunger_xy[1], deck_z0 - 1]) cylinder(d = plunger_d + 0.4, h = deck_t + 2);
         translate([plunger_xy[0], plunger_xy[1], H_b - plunger_len - 0.5]) cylinder(d = plunger_collar_d + 0.8, h = plunger_len);
         // lid magnets
-        for (p = lid_mags) translate([p[0], p[1], H_b - lmag_t - 0.2]) cylinder(d = lmag_d + 0.3, h = 2);
+        for (p = lid_mags) translate([p[0], p[1], H_b - lmag_t - 0.2]) mag_pocket(lmag_d, 2);
         // hinge: lid knuckles + the base knuckles (they belong to the bottom part)
         knuckle_cut("L", kn_clr);
         knuckle_bodies("B", -1, grow = 0.2);
@@ -472,7 +480,7 @@ module base_bottom_body() {
             translate([p[0], p[1], -1]) cylinder(d = m3_head_d, h = 1 + 3);
         }
         // sled magnets
-        for (m = sled_mags) at_ctl() translate([m[0], m[1], sled_z0 - mag_t - 0.1]) cylinder(d = mag_d + 0.2, h = mag_t + 1);
+        for (m = sled_mags) at_ctl() translate([m[0], m[1], sled_z0 - mag_t - 0.1]) mag_pocket(mag_d, mag_t + 1);
         // sleeve: wire exit at the bottom, socket ledges at the ends stay
         at_ctl() translate([dock_c[0] - hdr_len/2 + 0.7, dock_c[1] - 5, plate_t - 0.01]) cube([hdr_len - 1.4, 10, sock_z0 - plate_t + 0.02]);
     }
@@ -518,7 +526,7 @@ module lid_inner() {
         }
         translate([win_c[0] - win[0]/2, win_c[1] - win[1]/2, H_b - 1]) cube([win[0], win[1], lid_skin + 2]);
         for (p = lid_bosses) translate([p[0], p[1], lid_split - 2 - insert_depth]) cylinder(d = insert_d, h = insert_depth + 1);
-        for (p = lid_mags) translate([p[0], p[1], H_b - 0.01]) cylinder(d = lmag_d + 0.3, h = lmag_t + 0.2);
+        for (p = lid_mags) translate([p[0], p[1], H_b - 0.01]) mag_pocket(lmag_d, lmag_t + 0.2);
         // hinge
         knuckle_cut("B", kn_clr);
         knuckle_bodies("L", 1, grow = 0.2);
@@ -614,7 +622,7 @@ module sled_tray_body() {
         }
         // coin motors (from above), magnets (from below)
         for (m = motors) translate([m[0], m[1], sled_z0 + sled_floor_t - motor_t - 0.1]) cylinder(d = motor_d + 0.6, h = motor_t + 1);
-        for (m = sled_mags) translate([m[0], m[1], sled_z0 - 1]) cylinder(d = mag_d + 0.2, h = 1 + mag_t + mag_recess);
+        for (m = sled_mags) translate([m[0], m[1], sled_z0 - 1]) mag_pocket(mag_d, 1 + mag_t + mag_recess);
         // dock: pocket for the base sleeve, slot for the header pins
         translate([dock_c[0], dock_c[1], sled_z0 - 1]) linear_extrude(dock_pocket_top - sled_z0 + 1) square(dock_pocket, center = true);
         hull() {   // lead-in chamfer
