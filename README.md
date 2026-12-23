@@ -41,7 +41,7 @@ orientation. Every part fits a 220 × 220 bed. PLA, 0.2 mm layers, 3 walls, no s
 |---|---|
 | `base_top` | deck + walls, prints deck-down; the deck artwork is inlaid in the deck |
 | `base_bottom` | floor + back wall + base hinge knuckles; provenance tag inlaid underneath |
-| `lid_inner` | screen bezel + cups over the stick and the power switch, prints face-down |
+| `lid_inner` | screen bezel + stick cup, prints face-down; SPARK is inlaid in the face on the bed |
 | `lid_outer` | lid back + lid hinge knuckles; the artwork is inlaid in the face on the bed |
 | `sled_tray`, `sled_cover` | the controller sled; the cover carries the lower half of the deck bolt |
 
@@ -53,20 +53,20 @@ The lid artwork (`scad/case/lid_art.scad`) is a synthwave sunset: a sun with the
 bolt cut out, setting behind the horizon, and SPARK lying in the grid, which fans out from
 its A. Every line and gap is at least 1.4 mm (3 extrusion lines).
 
-The deck artwork (`scad/case/deck_art.scad`) is SPARK in the back right of the deck, and the
-lightning bolt down the middle: it starts on the deck, crosses onto the sled cover and ends
-at the controller's power LED, lining up when the sled is docked. A button legend in the right
-wing lays out A–D like the buttons: A at the top, then B, C, D clockwise.
+The deck artwork (`scad/case/deck_art.scad`) is the lightning bolt down the middle: it starts
+on the deck, crosses onto the sled cover and ends at the controller's power LED, lining up
+when the sled is docked. In the back right, a button legend repeats the buttons at full size
+as rings, lettered A at the top, then B, C, D clockwise. SPARK is on the lid's inner face,
+left of the screen.
 
 ![Lid artwork](docs/img/lid_art.png)
 
 **Print `sled_cover` first.** It takes about 15 minutes and checks the stick and button
 positions, which are estimated from photos. Then check the whole design before a full print:
 `scad/case/check.py` renders every part against every other part and component, and the lid
-against the base and the power switch's rocker at 0–160°, and fails on any overlap or
-zero-thickness skin. It also fails if the dock connector loses its supports: the well and
-shelf holding the male header in the sled tray, and the sleeve and end ledges holding the
-female header in the base.
+at 0–160°, and fails on any overlap or zero-thickness skin. It also fails if the dock
+connector loses its supports: the well and shelf holding the male header in the sled tray,
+and the sleeve and end ledges holding the female header in the base.
 
 ## Hardware
 
@@ -87,7 +87,7 @@ female header in the base.
 | 2 | coin vibration motor 10 × 3.8 | pockets in the sled tray floor |
 | 1 | 12 × 8.5 mm buzzer | sleeve under the deck grille (left), press in past the crush ribs |
 | 1 | NeoPixel (5050) on a ~9.5 mm break-away octagon board | slot behind the window in the front wall (left): LED toward the wall, slide it up into the slot before closing the case; a post on the base bottom holds it up |
-| 1 | KCD1 round rocker switch, 20 mm cut-out, 3 pins (6 A 250 V AC / 10 A 125 V AC) | deck, behind the buzzer: snap it in from the top (the key notch goes to the left); a cup in the lid clears the rocker |
+| 1 | KCD1 round rocker switch, 20 mm cut-out, 3 pins (6 A 250 V AC / 10 A 125 V AC) | pocket in the deck, behind the buzzer: snap it in from the top (the key notch goes to the left); the rocker sits just under the deck top, so the lid shuts over it |
 
 ## Wiring
 
@@ -95,9 +95,9 @@ female header in the base.
   USB-A socket stays unused). Run 5V through the KCD1 to the ESP32 **VIN** pin, and GND to an
   ESP32 **GND** pin. Find the two KCD1 pins that close when it is switched on with a meter
   (usually the middle one and an end one) and leave the third one free. Solder the wires to the
-  tabs: there is only about 6 mm under them, too little for push-on spade connectors. Leave the
-  shield's own slide switch **ON**; it is inside the case. Shutting the lid doesn't switch
-  anything off.
+  sides of the tabs: their tips end about 1 mm above a relief in the floor, too little for
+  push-on spade connectors. Leave the shield's own slide switch **ON**; it is inside the case.
+  Shutting the lid doesn't switch anything off.
 - **Charging:** the shield's micro-USB opens out its long edge, so it faces the notch at the
   bottom of the back wall, near the right end. Fit the shield with its USB-A end to the left
   (the USB-A output stays inside). A normal micro-USB cable goes in through the notch; the

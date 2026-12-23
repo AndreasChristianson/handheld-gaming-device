@@ -4,8 +4,7 @@
 // Base: controller sled bay (front), 18650 battery shield (back, charges through the back
 //       wall), ESP32 (right wing),
 //       buzzer + NeoPixel + power switch (left wing).
-// Lid:  3.2" screen right of centre; cups left of it take the joystick cap and the power
-//       switch's rocker when shut.
+// Lid:  3.2" screen right of centre; a cup left of it takes the joystick cap when shut.
 // Sled: the controller screws into a tray + cover (a small gamepad on its own). Screws:
 //       2x M4x12 from below through the PCB holes into M4 inserts in the cover posts;
 //       M3x14 from below through the tongue column into the cover. The sled drops
@@ -166,11 +165,16 @@ pixel_lip_w  = pixel_min - 1.2;       // opening between the lips (overlap >= 0.
 pixel_v_pcb  = pixel_led[1] + 0.2;    // PCB front face, from the wall's inner face
 pixel_v_lip  = pixel_v_pcb + pixel_pcb_t + 0.2;
 pixel_rail   = 1.2;                   // rail wall beside the groove
-// power switch: KCD1 rocker snapped into the deck behind the buzzer, rocking front to back;
-// the deck (deck_t) is the panel its clips grip. A cup in the lid clears the rocker.
-pwr_c     = [19, 68];
-pwr_clr   = 0.3;                    // printed cut-out over the drawing's
-pwr_cup_d = kcd1_flange_d + 2;
+// power switch: KCD1 rocker behind the buzzer, rocking front to back, sunk in a pocket in the
+// deck so the rocker stays under the deck top and the shut lid. Its clips grip a deck_t panel
+// at the pocket's bottom; the floor under its tabs is relieved.
+pwr_c       = [19, 68];
+pwr_clr     = 0.3;                  // printed cut-out over the drawing's
+pwr_drop    = kcd1_flange_t + kcd1_rocker_h + 0.5;   // panel top below the deck top
+pwr_pocket_d = kcd1_flange_d + 1;
+pwr_wall    = 1.6;
+pwr_chamfer = 1.5;                  // pocket rim, for the thumb
+pwr_relief  = 1.2;                  // floor pocket under the tabs
 
 /* ================= Derived ================= */
 split_y   = D - wall;            // back wall goes with the bottom/outer parts
@@ -212,7 +216,8 @@ esp_usb_xz = [esp_x1 - esp_w/2, esp_z0 + esp_pcb_t + esp_usb[2]/2];
 esp_usb_open = [13, 7.5];
 assert(esp_usb_xz[1] + esp_usb_open[1]/2 < H_b - ch - 0.3, "ESP32 USB-C opening breaks the deck edge");
 
-assert(kcd1_flange_t + kcd1_rocker_h + 1 <= H_l - lid_plate_t, "power switch rocker does not fit under the lid");
+pwr_z = H_b - pwr_drop;             // panel top
+assert(pwr_z + kcd1_pin_z0 >= plate_t - pwr_relief + 0.5, "power switch tabs reach the floor");
 
 scr_x0 = stick_xy[0] + cup_d/2 + cup_wall + 0.3 + 1.2 + 0.2;   // display PCB, far edge
 scr_y1 = D/2 + disp_pcb_w/2;                                   // display Y = 0 edge maps here
@@ -336,7 +341,7 @@ module esp32_placed() translate([esp_x1, esp_y0, esp_z0]) rotate([0, 0, 90]) hw3
 
 module shield_placed() translate(shield_o) battery_shield();
 
-module power_switch_placed() translate([pwr_c[0], pwr_c[1], H_b]) rotate(90) kcd1(panel_t = deck_t);
+module power_switch_placed() translate([pwr_c[0], pwr_c[1], pwr_z]) rotate(90) kcd1(panel_t = deck_t);
 
 // crushed: the diameter after the press-fit ribs are shaved (for the fit check)
 module buzzer_placed(crushed = false) color("#111") translate([buzzer_c[0], buzzer_c[1], deck_z0 - buzzer_h])
@@ -461,6 +466,8 @@ module base_top_features() {
             translate([buzzer_c[0], buzzer_c[1], deck_z0 - buzzer_h - 0.5]) cylinder(d = buzzer_d + 2.8, h = buzzer_h + 0.5 + 0.01);
             // NeoPixel slot on the front wall
             pixel_slot();
+            // power switch pocket: its wall, closed at the bottom by the panel
+            translate([pwr_c[0], pwr_c[1], pwr_z - deck_t]) cylinder(d = pwr_pocket_d + 2*pwr_wall, h = H_b - pwr_z + deck_t);
             // lid magnet bosses
             for (p = lid_mags) translate([p[0], p[1], deck_z0 - 1.5]) cylinder(d = lmag_d + 3, h = 1.51);
 }
@@ -487,8 +494,10 @@ module base_top_cuts() {
             translate([buzzer_c[0] + r*cos(a), buzzer_c[1] + r*sin(a), deck_z0 - 1]) cylinder(d = 1.6, h = deck_t + 2);
         // NeoPixel window
         translate([pixel_c[0], -1, pixel_c[1]]) rotate([-90, 0, 0]) cylinder(d = pixel_window_d, h = wall + 2);
-        // power switch cut-out
-        translate([pwr_c[0], pwr_c[1], deck_z0 - 1]) rotate(90) linear_extrude(deck_t + 2) kcd1_cutout2d(pwr_clr);
+        // power switch pocket (chamfered rim) and the panel cut-out at its bottom
+        translate([pwr_c[0], pwr_c[1], pwr_z]) cylinder(d = pwr_pocket_d, h = H_b);
+        translate([pwr_c[0], pwr_c[1], H_b - pwr_chamfer]) cylinder(d1 = pwr_pocket_d, d2 = pwr_pocket_d + 2*pwr_chamfer + 0.02, h = pwr_chamfer + 0.01);
+        translate([pwr_c[0], pwr_c[1], pwr_z - deck_t - 1]) rotate(90) linear_extrude(deck_t + 2) kcd1_cutout2d(pwr_clr);
         // lid magnets
         for (p = lid_mags) translate([p[0], p[1], H_b - lmag_t - 0.2]) press_pocket(lmag_d, 2);
         for (p = lid_mags) translate([p[0], p[1], deck_z0 - 2]) cylinder(d = mag_push_d, h = 3);
@@ -576,6 +585,9 @@ module base_bottom_body() {
         // sled magnets
         for (m = sled_mags) at_ctl() translate([m[0], m[1], sled_z0 - mag_t - 0.1]) press_pocket(mag_d, mag_t + 1);
         for (m = sled_mags) at_ctl() translate([m[0], m[1], -1]) cylinder(d = mag_push_d, h = sled_z0);
+        // relief under the power switch's tabs (they run along Y)
+        translate([pwr_c[0] - (kcd1_pin[1] + 1.6)/2, pwr_c[1] - (kcd1_pin_xs[2] - kcd1_pin_xs[0] + 2)/2, plate_t - pwr_relief])
+            cube([kcd1_pin[1] + 1.6, kcd1_pin_xs[2] - kcd1_pin_xs[0] + 2, pwr_relief + 0.01]);
         // sleeve: wire exit at the bottom, socket ledges at the ends stay
         at_ctl() translate([dock_c[0] - hdr_len/2 + 0.7, dock_c[1] - 5, plate_t - 0.01]) cube([hdr_len - 1.4, 10, sock_z0 - plate_t + 0.02]);
     }
@@ -610,16 +622,33 @@ module screen_frame2d()
         translate([scr_x0 - 0.2, D/2 - disp_lens_w/2 - 0.2]) square([disp_pcb_l + 0.4 + 10, disp_lens_w + 0.4]);
     }
 
-module lid_inner() {
+// SPARK inlaid in the lid's inner face, left of the screen. Drawn mirrored in Y: the face
+// turns over as the lid opens, so it reads upright then.
+lid_word_c = [40, 66];
+module lid_word2d() translate(lid_word_c) mirror([0, 1]) spark_word2d();
+module lid_word3d() translate([0, 0, H_b - 0.01]) linear_extrude(prov_depth + 0.01) lid_word2d();
+// must stay empty: the word clear of the stick cup, the lid magnets, the screen window and the edge
+module lid_word_clash2d() intersection() {
+    lid_word2d();
+    offset(r = art_part_margin) union() {
+        translate(stick_xy) circle(d = cup_d);
+        for (p = lid_mags) translate(p) circle(d = lmag_d + press_clr);
+        translate(win_c) square([win[0] + 2*lid_skin, win[1] + 2*lid_skin], center = true);
+        difference() { offset(delta = 5) outline2d(); offset(delta = -art_margin) outline2d(); }
+    }
+}
+
+module lid_inner() with_provenance() { lid_inner_body(); lid_word3d(); }
+
+module lid_inner_body() {
     difference() {
         union() {
             difference() {
                 prism_part(H_b, lid_z1, [-1, -1, H_b - 1], [W + 1, split_y, lid_split]);
                 translate([0, 0, H_b + lid_skin]) linear_extrude(H_l) cavity2d();
             }
-            // stick and power switch cups
+            // stick cup
             translate([stick_xy[0], stick_xy[1], H_b]) cylinder(d = cup_d + 2*cup_wall, h = lid_split - H_b);
-            translate([pwr_c[0], pwr_c[1], H_b]) cylinder(d = pwr_cup_d + 2*cup_wall, h = lid_split - H_b);
             // screen locating frame
             translate([0, 0, H_b + lid_skin - 0.01]) linear_extrude(scr_zt - 0.3 - H_b - lid_skin) intersection() {
                 screen_frame2d();
@@ -631,7 +660,6 @@ module lid_inner() {
             for (p = lid_mags) translate([p[0], p[1], H_b]) cylinder(d = lmag_d + 3, h = lid_skin + 1);
         }
         translate([stick_xy[0], stick_xy[1], H_b - 1]) cylinder(d = cup_d, h = H_l);
-        translate([pwr_c[0], pwr_c[1], H_b - 1]) cylinder(d = pwr_cup_d, h = H_l);
         // screen window, 45 deg chamfer out to the face
         hull() {
             translate([win_c[0], win_c[1], H_b + lid_skin]) cube([win[0], win[1], 0.02], center = true);
@@ -803,7 +831,7 @@ module sled_cover_body() {
 
 /* ================= Assembly / checks ================= */
 module base_parts() { base_top_body(); base_bottom_body(); }
-module lid_parts()  { lid_inner(); lid_outer_body(); }
+module lid_parts()  { lid_inner_body(); lid_outer_body(); }
 
 module components_base(crushed = false) {
     esp32_placed(); shield_placed(); power_switch_placed(); buzzer_placed(crushed); pixel_placed(); at_ctl() dock_socket();
@@ -832,20 +860,20 @@ if (part == "assembly") {
     }
     components_base();
     lid_rot(open_angle) {
-        color("SlateGray") lid_inner();
+        color("SlateGray") lid_inner_body();
+        color("White") lid_word3d();
         color("DimGray") lid_outer_body();
         color("White") lid_art3d();
         display_placed();
     }
 } else if (part == "collide") {
-    // must render empty: lid against base (and the power switch's rocker, which stands above
-    // the deck) at open_angle
-    intersection() { union() { base_parts(); power_switch_placed(); } lid_rot(open_angle) lid_parts(); }
+    // must render empty: lid against base at open_angle
+    intersection() { base_parts(); lid_rot(open_angle) lid_parts(); }
 } else if (part == "fit") {
     // each must render empty: parts against each other and against the components
     // (fit_i selects one, -1 = all)
     if (fit_i < 0 || fit_i == 0) intersection() { base_top_body(); base_bottom_body(); }
-    if (fit_i < 0 || fit_i == 1) intersection() { lid_inner(); lid_outer_body(); }
+    if (fit_i < 0 || fit_i == 1) intersection() { lid_inner_body(); lid_outer_body(); }
     if (fit_i < 0 || fit_i == 2) intersection() { at_ctl() { sled_tray_body(); sled_cover_body(); } base_parts(); }
     if (fit_i < 0 || fit_i == 3) intersection() { at_ctl() sled_tray_body(); at_ctl() sled_cover_body(); }
     if (fit_i < 0 || fit_i == 4) intersection() { base_parts(); components_base(crushed = true); }
@@ -858,11 +886,13 @@ if (part == "assembly") {
     if (fit_i < 0 || fit_i == 10) linear_extrude(1) deck_art_clash2d();
     // the button legend stays clear of the deck's openings and edges
     if (fit_i < 0 || fit_i == 11) linear_extrude(1) btn_legend_clash2d();
+    // SPARK on the lid's inner face stays clear of its openings and edge
+    if (fit_i < 0 || fit_i == 12) linear_extrude(1) lid_word_clash2d();
 } else if (part == "seat") {
     // each must render empty: support a dock half needs, minus the part that provides it
     if (seat_i == 0) difference() { dock_seat(0); at_ctl() sled_tray_body(); }
     if (seat_i == 1) difference() { dock_seat(1); base_bottom_body(); }
-} else if (prov_part == "tag" && !(part == "base_bottom" || part == "lid_outer" || part == "sled_tray"
+} else if (prov_part == "tag" && !(part == "base_bottom" || part == "lid_outer" || part == "sled_tray" || part == "lid_inner"
                                    || part == "base_top" || part == "sled_cover")) {
     // untagged part: nothing in render.sh's tag pass (meshes aren't byte-identical run to run)
 } else if (part == "base_top") {
