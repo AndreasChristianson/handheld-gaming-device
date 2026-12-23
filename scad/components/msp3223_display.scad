@@ -40,6 +40,12 @@ disp_lens_t = 1.35 + 0.5;  // glass + adhesive
 disp_va   = [65.4, 49.2];  disp_va_x0 = 2.92;   // 9.59 at the header end
 disp_aa   = [64.8, 48.6];  disp_aa_x0 = 3.0;    // 9.89 at the header end
 
+// Measured: the black screen glass (VA plus its border) on the real panel. ~68 wide; through
+// the first printed window ~1 mm of the white LCD frame showed past its far edge, so it sits
+// ~1.8 mm further toward the header than the datasheet VA (window far edge at 7.82)
+disp_black_l  = 68;
+disp_black_x0 = 8.8;    // (est, photo) far edge from the far PCB edge
+
 // 14-pin 2.54 mm header on the back, straight pins pointing -Z
 disp_hdr_n      = 14;
 disp_hdr_x      = disp_pcb_l - 5.84;   // (est) pin row from the header edge
@@ -55,7 +61,7 @@ disp_sd_pos = [35.5, 37.6];       // (est) corner nearest the origin
 disp_lens_x0 = disp_lcd_x0 + (disp_lcd_l - disp_lens_l)/2;
 disp_lens_y0 = (disp_pcb_w - disp_lens_w)/2;
 disp_front_z = disp_pcb_t + disp_lcd_t + disp_lens_t;    // 6.35 per the datasheet
-disp_va_c    = [disp_lens_x0 + disp_va_x0 + disp_va[0]/2, disp_pcb_w/2];   // VA centre
+disp_va_c    = [disp_black_x0 + disp_black_l/2, disp_pcb_w/2];   // VA centre: middle of the black glass
 disp_holes   = [for (x = [disp_hole_inset, disp_pcb_l - disp_hole_inset],
                      y = [disp_hole_inset, disp_pcb_w - disp_hole_inset]) [x, y]];
 disp_hdr_span = (disp_hdr_n - 1) * 2.54;
@@ -72,7 +78,7 @@ module disp_glass() {
     color("WhiteSmoke") translate([disp_lcd_x0, 0, disp_pcb_t]) cube([disp_lcd_l, disp_lcd_w, disp_lcd_t]);
     color("#111") translate([disp_lens_x0, disp_lens_y0, disp_pcb_t + disp_lcd_t]) cube([disp_lens_l, disp_lens_w, disp_lens_t]);
     // viewing area
-    color("SteelBlue") translate([disp_lens_x0 + disp_va_x0, (disp_pcb_w - disp_va[1])/2, disp_front_z - 0.01])
+    color("SteelBlue") translate([disp_va_c[0] - disp_va[0]/2, (disp_pcb_w - disp_va[1])/2, disp_front_z - 0.01])
         cube([disp_va[0], disp_va[1], 0.02]);
 }
 

@@ -219,7 +219,8 @@ scr_y1 = D/2 + disp_pcb_w/2;                                   // display Y = 0 
 scr_zt = H_b + lid_skin + disp_front_z;                        // PCB back face
 function scr_xy(p) = [scr_x0 + p[0], scr_y1 - p[1]];
 win = [disp_va[0] + 1, disp_va[1] + 1];
-win_c = [scr_x0 + disp_lens_x0 + disp_va_x0 + disp_va[0]/2, D/2];
+win_c = [scr_x0 + disp_va_c[0], D/2];
+assert(win[0] <= disp_black_l - 0.6, "screen window wider than the black glass: the LCD frame shows");
 assert(scr_x0 + disp_pcb_l + 0.2 <= W - wall, "display does not fit beside the stick cup");
 
 // [x, y, d]: the battery shield fills the back right, so the right-hand screws sit in front of
