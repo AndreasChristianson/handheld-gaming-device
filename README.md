@@ -6,7 +6,7 @@ A 3D-printed clamshell case (3DS-style) for a homemade ESP32 handheld:
 - **MCU:** ESP32-WROOM-32D dev board (HW-394, USB-C)
 - **Controller:** NULLLAB Mini Joystick: thumbstick + A/B/X/Y over I²C (PH2.0 connector)
 - **Power:** "18650 Battery Shield V3": one 18650 cell on a charger/boost board (micro-USB in, 5 V out)
-- **Extras:** lid switch (Omron D2F-L), buzzer, NeoPixel status light, 2 coin vibration motors
+- **Extras:** power switch (KCD1 round rocker), buzzer, NeoPixel status light, 2 coin vibration motors
 
 The controller lives in a removable **sled**. Docked, it sits flush in the base, held by
 magnets, and a pin header in the sled plugs into a socket in the bay. Pulled out, it is a
@@ -41,10 +41,9 @@ orientation. Every part fits a 220 × 220 bed. PLA, 0.2 mm layers, 3 walls, no s
 |---|---|
 | `base_top` | deck + walls, prints deck-down; the deck artwork is inlaid in the deck |
 | `base_bottom` | floor + back wall + base hinge knuckles; provenance tag inlaid underneath |
-| `lid_inner` | screen bezel + stick cup, prints face-down |
+| `lid_inner` | screen bezel + cups over the stick and the power switch, prints face-down |
 | `lid_outer` | lid back + lid hinge knuckles; the artwork is inlaid in the face on the bed |
 | `sled_tray`, `sled_cover` | the controller sled; the cover carries the lower half of the deck bolt |
-| `plunger` | lid-switch plunger |
 
 Parts with a tag or artwork render as two STLs (`x.stl` + `x.tag.stl`). Load both in
 OrcaSlicer as one object with two parts, and give the tag a second filament (or the same one
@@ -63,9 +62,10 @@ at the controller's power LED, lining up when the sled is docked.
 **Print `sled_cover` first.** It takes about 15 minutes and checks the stick and button
 positions, which are estimated from photos. Then check the whole design before a full print:
 `scad/case/check.py` renders every part against every other part and component, and the lid
-at 0–160°, and fails on any overlap or zero-thickness skin. It also fails if the dock
-connector loses its supports: the well and shelf holding the male header in the sled tray,
-and the sleeve and end ledges holding the female header in the base.
+against the base and the power switch's rocker at 0–160°, and fails on any overlap or
+zero-thickness skin. It also fails if the dock connector loses its supports: the well and
+shelf holding the male header in the sled tray, and the sleeve and end ledges holding the
+female header in the base.
 
 ## Hardware
 
@@ -79,7 +79,6 @@ and the sleeve and end ledges holding the female header in the base.
 | 1 | M3 × 14 | sled tongue column → cover, from below |
 | 2 | M3 × 20 | hinge pins, from the ends |
 | 4 | M3 × 8 | ESP32 → standoffs under the deck, from below; they cut their own thread in 2.6 mm pilots |
-| 2 | M2 × 8 self-tapping | lid switch |
 | 8 | 6 × 3 mm magnet | sled bottom + bay floor (press in past the crush ribs, mind the polarity) |
 | 4 | 5 × 1.5 mm magnet | lid latch: deck front corners + lid face (press in) |
 | 1 + 1 | 1×6 2.54 mm male header, 1×6 female header | dock: male in the sled tongue (pins down), female in the bay sleeve |
@@ -87,21 +86,23 @@ and the sleeve and end ledges holding the female header in the base.
 | 2 | coin vibration motor 10 × 3.8 | pockets in the sled tray floor |
 | 1 | 12 × 8.5 mm buzzer | sleeve under the deck grille (left), press in past the crush ribs |
 | 1 | NeoPixel (5050) on a ~9.5 mm break-away octagon board | slot behind the window in the front wall (left): LED toward the wall, slide it up into the slot before closing the case; a post on the base bottom holds it up |
-| 1 | Omron D2F-L (hinge lever, 2 A at 30 V DC); not the D2F-01L, which is rated 0.1 A | rib under the deck, back left; its lever tip goes under the plunger |
+| 1 | KCD1 round rocker switch, 20 mm cut-out, 3 pins (6 A 250 V AC / 10 A 125 V AC) | deck, behind the buzzer: snap it in from the top (the key notch goes to the left); a cup in the lid clears the rocker |
 
 ## Wiring
 
-- **Power + lid switch:** solder two wires to one of the shield's **5V / GND** pad pairs (the
-  USB-A socket stays unused). Run 5V through the D2F-L's **COM** and **NC** terminals to the
-  ESP32 **VIN** pin, and GND to an ESP32 **GND** pin. Shutting the lid presses the switch and
-  opens NC, which cuts the power. Leave the shield's own slide switch **ON**; it is inside the
-  case.
+- **Power switch:** solder two wires to one of the shield's **5V / GND** pad pairs (the
+  USB-A socket stays unused). Run 5V through the KCD1 to the ESP32 **VIN** pin, and GND to an
+  ESP32 **GND** pin. Find the two KCD1 pins that close when it is switched on with a meter
+  (usually the middle one and an end one) and leave the third one free. Solder the wires to the
+  tabs: there is only about 6 mm under them, too little for push-on spade connectors. Leave the
+  shield's own slide switch **ON**; it is inside the case. Shutting the lid doesn't switch
+  anything off.
 - **Charging:** the shield's micro-USB opens out its long edge, so it faces the notch at the
   bottom of the back wall, near the right end. Fit the shield with its USB-A end to the left
   (the USB-A output stays inside). A normal micro-USB cable goes in through the notch; the
   device runs while it charges.
-- **Programming:** the ESP32's USB-C faces the front-right opening. Shut the lid first (or pull
-  the cell) so VIN and USB aren't both powered.
+- **Programming:** the ESP32's USB-C faces the front-right opening. Switch it off first (or
+  pull the cell) so VIN and USB aren't both powered.
 - **Dock (suggested order, sled header and bay socket the same):** 1 GND, 2 3V3, 3 SDA,
   4 SCL, 5 motor +, 6 motor −. The controller's PH2.0 cable goes to pins 1–4. Both motors go
   in parallel on 5–6, low-side switched by a transistor with a flyback diode; don't drive them
@@ -118,8 +119,8 @@ These come from photos or datasheet drawings, not calipers. They are marked `(es
   stick tilt (sets the 32 mm hole around it)
 - display: LCD offset along the board (`disp_lcd_x0`), header position
 - ESP32: mounting-hole positions, BOOT/EN button positions
-- lid switch: lever tip height, free and where it clicks (`d2f_tip_fp`, `d2f_tip_op`); only
-  the plunger needs reprinting when these change
+- power switch: KCD1 clip width and how far they reach (`kcd1_clip_w`, `kcd1_clip_out`),
+  from the drawing; the deck is 2 mm thick where the clips grip it
 - battery shield: holder position on the board, USB-A overhang, slide-switch position,
   height of the parts on the back (the standoffs are 4 mm tall), micro-USB and charge-LED
   positions

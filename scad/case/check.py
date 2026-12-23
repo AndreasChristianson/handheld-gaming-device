@@ -3,7 +3,7 @@
 
   scad/case/check.py              # all fit checks + the lid at several angles
   scad/case/check.py fit 4        # one fit check
-  scad/case/check.py collide 160  # lid against base at one angle
+  scad/case/check.py collide 160  # lid against base + power switch at one angle
 
 Prints the intersection volume (mm^3) and bounding box of anything that overlaps.
 Also renders each print part and fails it if it has a zero-thickness skin: an up face and
@@ -24,12 +24,11 @@ SCAD = os.path.join(HERE, "handheld.scad")
 FIT_NAMES = [
     "base_top x base_bottom", "lid_inner x lid_outer", "sled x base", "sled_tray x sled_cover",
     "base x components", "sled x controller", "lid x display", "lid (shut) x controller",
-    "base x plunger", "base x controller", "sled components x base components",
-    "deck bolt x sled cover openings", "base x plunger (lid open)", "plunger x lid switch",
+    "base x controller", "sled components x base components", "deck bolt x sled cover openings",
 ]
 SEAT_NAMES = ["dock header held by the sled tray", "dock socket held by the base bottom"]
 ANGLES = [0, 30, 60, 90, 120, 150, 160]
-PARTS = ["base_top", "base_bottom", "lid_inner", "lid_outer", "sled_tray", "sled_cover", "plunger"]
+PARTS = ["base_top", "base_bottom", "lid_inner", "lid_outer", "sled_tray", "sled_cover"]
 
 
 def stl_stats(path):

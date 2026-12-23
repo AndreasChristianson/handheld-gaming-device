@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p stl
-parts=(base_top base_bottom lid_inner lid_outer sled_tray sled_cover plunger)
+parts=(base_top base_bottom lid_inner lid_outer sled_tray sled_cover)
 for p in "${parts[@]}"; do
     ../render.sh handheld.scad "stl/$p.stl" -D "part=\"$p\"" --backend=Manifold &
 done
