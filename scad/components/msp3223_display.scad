@@ -40,10 +40,10 @@ disp_lens_t = 1.35 + 0.5;  // glass + adhesive
 disp_va   = [65.4, 49.2];  disp_va_x0 = 2.92;   // 9.59 at the header end
 disp_aa   = [64.8, 48.6];  disp_aa_x0 = 3.0;    // 9.89 at the header end
 
-// Measured: the black screen glass (VA plus its border) on the real panel. ~68 wide; through
+// Measured: the black screen glass (VA plus its border) on the real panel is 68 wide; through
 // the first printed window ~1 mm of the white LCD frame showed past its far edge, so it sits
 // ~1.8 mm further toward the header than the datasheet VA (window far edge at 7.82)
-disp_black_l  = 68;
+disp_black_l  = 68;     // measured
 disp_black_x0 = 8.8;    // (est, photo) far edge from the far PCB edge
 
 // 14-pin 2.54 mm header on the back, straight pins pointing -Z

@@ -584,10 +584,25 @@ module base_bottom_body() {
     }
 }
 
+// legend beside the floor window over the shield's charge LEDs (L1 red while charging,
+// L2 green when full), inlaid like the tag and mirrored to read from below
+charge_legend = ["RED CHARGE", "GREEN FULL"];
+charge_legend_size = prov_min_stroke / prov_metrics(prov_font)[1];   // the thinnest stroke the tags allow
+charge_legend_c = let (a = shield_xy(shield_leds[0])) [a[0], a[1] - 16.5];
+module charge_legend3d() let (m = prov_metrics(prov_font), pitch = (m[3] + m[4] + prov_lead) * charge_legend_size)
+    translate([charge_legend_c[0], charge_legend_c[1], 0]) rotate([0, 180, 0])
+        translate([0, 0, -prov_depth]) linear_extrude(prov_depth)
+            for (i = [0 : len(charge_legend) - 1])
+                translate([0, (len(charge_legend) - 1) / 2 * pitch - i * pitch - (m[3] - m[4]) / 2 * charge_legend_size])
+                    text(charge_legend[i], size = charge_legend_size, font = prov_font, halign = "center", valign = "baseline");
+
 module base_bottom()
     with_provenance() {
         base_bottom_body();
-        translate([W/2, 34, 0]) rotate([0, 180, 0]) provenance(w = 110, h = 26, mode = "inlay");
+        union() {
+            translate([W/2, 34, 0]) rotate([0, 180, 0]) provenance(w = 110, h = 26, mode = "inlay");
+            charge_legend3d();
+        }
     }
 
 /* ================= Lid ================= */
