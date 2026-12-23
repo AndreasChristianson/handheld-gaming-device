@@ -25,7 +25,7 @@ FIT_NAMES = [
     "base_top x base_bottom", "lid_inner x lid_outer", "sled x base", "sled_tray x sled_cover",
     "base x components", "sled x controller", "lid x display", "lid (shut) x controller",
     "base x controller", "sled components x base components", "deck bolt x sled cover openings",
-    "button labels x openings + bolt",
+    "button legend x deck openings",
 ]
 SEAT_NAMES = ["dock header held by the sled tray", "dock socket held by the base bottom"]
 ANGLES = [0, 30, 60, 90, 120, 150, 160]

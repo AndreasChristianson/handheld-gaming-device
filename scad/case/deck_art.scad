@@ -6,6 +6,7 @@
 //   sled cover's tongue, between the stick and the buttons, its tip at the power LED window;
 //   one shape split over the two parts, so it lines up when the sled is docked
 // - SPARK in the back right quadrant
+// - the button legend in the right wing: the letters laid out like the buttons
 
 deck_bolt_scale_x = 0.8;
 deck_bolt_y = [85, ctl_o[1] + ctl_pwr_led[1] + led_window_d / 2 + 1.5];   // top, tip
@@ -26,7 +27,19 @@ module deck_word()
     translate(deck_word_c) resize([deck_word_w, 0], auto = true)
         text(art_word, size = 15, font = art_font, halign = "center", valign = "center");
 
-module deck_art2d() { deck_bolt(); deck_word(); }
+// button legend, clockwise from 12 o'clock (+Y), the same diamond as the buttons on the sled
+// cover, in front of SPARK and behind the ESP32's LED window. Same face and size as the
+// charge legend: 3-line strokes.
+btn_legend = ["A", "B", "C", "D"];
+btn_legend_c = [152, 44];
+btn_legend_r = 10;
+btn_legend_size = charge_legend_size;
+module btn_legend2d() let (m = prov_metrics(prov_font))
+    for (i = [0 : 3]) translate(btn_legend_c + btn_legend_r * [sin(90 * i), cos(90 * i)])
+        translate([0, -(m[3] - m[4]) / 2 * btn_legend_size])
+            text(btn_legend[i], size = btn_legend_size, font = prov_font, halign = "center", valign = "baseline");
+
+module deck_art2d() { deck_bolt(); deck_word(); btn_legend2d(); }
 
 // the cover's openings, controller frame
 module cover_holes2d() {
@@ -44,36 +57,25 @@ module deck_art_top2d() intersection() {
     }
 }
 
-// button labels on the sled cover, clockwise from 12 o'clock (+Y). The holes leave no room
-// beside a button toward the cover's edge, so each label sits in the gap 45 deg clockwise of
-// its button. Same face and size as the charge legend: 3-line strokes.
-btn_labels = [["A", 90], ["B", 0], ["C", -90], ["D", 180]];   // label, button direction
-btn_label_r = 17;
-btn_label_size = charge_legend_size;
-module btn_labels2d() let (m = prov_metrics(prov_font))
-    for (l = btn_labels) translate(ctl_btn_c + btn_label_r * [cos(l[1] - 45), sin(l[1] - 45)])
-        translate([0, -(m[3] - m[4]) / 2 * btn_label_size])
-            text(l[0], size = btn_label_size, font = prov_font, halign = "center", valign = "baseline");
-
 // sled-cover share, in the controller frame: inside its chamfer, clear of its openings
-module deck_art_cover2d() {
-    intersection() {
-        translate(-ctl_o) deck_art2d();
-        difference() {
-            offset(delta = -art_cover_margin) sled2d();
-            offset(r = art_part_margin) cover_holes2d();
-        }
+module deck_art_cover2d() intersection() {
+    translate(-ctl_o) deck_art2d();
+    difference() {
+        offset(delta = -art_cover_margin) sled2d();
+        offset(r = art_part_margin) cover_holes2d();
     }
-    btn_labels2d();
 }
 
-// must stay empty: the labels inside the cover's chamfer, clear of its openings and the bolt
-module btn_labels_clash2d() intersection() {
-    btn_labels2d();
-    union() {
-        offset(r = art_part_margin) cover_holes2d();
-        offset(r = art_part_margin) translate(-ctl_o) deck_bolt();
-        difference() { offset(delta = 5) sled2d(); offset(delta = -art_cover_margin) sled2d(); }
+// must stay empty: the button legend whole on the deck, clear of the bay, the ESP32 LED
+// window, the lid magnets, SPARK and the deck edge
+module btn_legend_clash2d() intersection() {
+    btn_legend2d();
+    offset(r = art_part_margin) union() {
+        at_ctl() offset(r = bay_clr) sled2d();
+        translate(esp_xy(esp_pwr_led)) circle(d = led_window_d);
+        for (p = lid_mags) translate(p) circle(d = lmag_d + press_clr);
+        deck_word();
+        difference() { offset(delta = 5) outline2d(); offset(delta = -art_margin) outline2d(); }
     }
 }
 

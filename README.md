@@ -55,7 +55,8 @@ its A. Every line and gap is at least 1.4 mm (3 extrusion lines).
 
 The deck artwork (`scad/case/deck_art.scad`) is SPARK in the back right of the deck, and the
 lightning bolt down the middle: it starts on the deck, crosses onto the sled cover and ends
-at the controller's power LED, lining up when the sled is docked.
+at the controller's power LED, lining up when the sled is docked. A button legend in the right
+wing lays out A–D like the buttons: A at the top, then B, C, D clockwise.
 
 ![Lid artwork](docs/img/lid_art.png)
 

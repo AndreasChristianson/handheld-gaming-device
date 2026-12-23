@@ -856,8 +856,8 @@ if (part == "assembly") {
     if (fit_i < 0 || fit_i == 9) intersection() { sled_components(); components_base(); }
     // the deck bolt runs clear of the sled cover's openings
     if (fit_i < 0 || fit_i == 10) linear_extrude(1) deck_art_clash2d();
-    // the button labels stay clear of the cover's openings and the bolt
-    if (fit_i < 0 || fit_i == 11) linear_extrude(1) btn_labels_clash2d();
+    // the button legend stays clear of the deck's openings and edges
+    if (fit_i < 0 || fit_i == 11) linear_extrude(1) btn_legend_clash2d();
 } else if (part == "seat") {
     // each must render empty: support a dock half needs, minus the part that provides it
     if (seat_i == 0) difference() { dock_seat(0); at_ctl() sled_tray_body(); }
