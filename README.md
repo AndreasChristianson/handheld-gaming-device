@@ -45,12 +45,24 @@ orientation. Every part fits a 220 × 220 bed. PLA, 0.2 mm layers, 3 walls, no s
 | `lid_outer` | lid back + lid hinge knuckles; the artwork is inlaid in the face on the bed |
 | `sled_tray`, `sled_cover` | the controller sled; the cover carries the lower half of the deck bolt |
 
-Parts with a tag or artwork render as two STLs (`x.stl` + `x.tag.stl`). Load both in
-OrcaSlicer as one object with two parts, and give the tag a second filament (or the same one
-to skip swaps).
+Parts with a tag or artwork render as the body plus one STL per inlaid element, so each
+element can take its own filament:
+
+| Part | Inlay STLs |
+|---|---|
+| `base_top` | `.bolt` (deck bolt), `.buttons` (button legend) |
+| `base_bottom` | `.tag` (git tag), `.legend` (charge-LED legend) |
+| `lid_inner` | `.spark` |
+| `lid_outer` | `.sun`, `.spark`, `.landscape` (horizon, grid, bolt outline), `.bolt` |
+| `sled_tray` | `.tag` |
+| `sled_cover` | `.bolt` (lower half of the deck bolt) |
+
+Load a part's STLs together in OrcaSlicer as one object with multiple parts and give each
+part a filament (the same one twice skips the swaps).
 
 The lid artwork (`scad/case/lid_art.scad`) is a synthwave sunset: a sun with the lightning
-bolt cut out, setting behind the horizon, and SPARK lying in the grid, which fans out from
+bolt across it (its own layer: give it the lid's filament for a cut-out look), setting behind
+the horizon, and SPARK lying in the grid, which fans out from
 its A. Every line and gap is at least 1.4 mm (3 extrusion lines).
 
 The deck artwork (`scad/case/deck_art.scad`) is the lightning bolt down the middle: it starts

@@ -107,7 +107,21 @@ module art_keepout() difference() {
     for (p = lid_bosses) translate(p) circle(d = art_hole_clear);
 }
 
-module lid_art2d() intersection() {
+// one element per layer, so each can take its own filament; they only touch at edges.
+// 0 sun: the light above the horizon bar (with the bolt's outline there)
+// 1 spark: the word
+// 2 landscape: the rest of the light (horizon, grid, the bolt's outline below the horizon)
+// 3 bolt: the bolt itself, cut out of the others
+module art_sky2d() translate([-1, art_hy + art_stroke / 2 + 0.4]) square([W + 2, D]);
+module lid_art_layer2d(i) {
+    if (i == 0) intersection() { art_light2d(); art_sky2d(); }
+    if (i == 1) intersection() { art_keepout(); art_word(); }
+    if (i == 2) difference() { art_light2d(); art_sky2d(); art_word(); }
+    if (i == 3) intersection() { art_keepout(); art_bolt(); }
+}
+
+// everything light: the sun, the word, the grid and the bolt's outline, the bolt cut out
+module art_light2d() intersection() {
     art_keepout();
     difference() {
         union() {

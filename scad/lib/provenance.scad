@@ -49,7 +49,7 @@ prov_repo  = "github.com/AndreasChristianson/handheld-gaming-device";
 scad_path  = "untagged.scad";   // set by render.sh
 git_sha    = "nosha";           // set by render.sh; a trailing + means dirty
 
-prov_part  = "all";     // "all" (preview) | "body" | "tag", set by render.sh
+prov_part  = "all";     // "all" (preview) | "body" | a layer name ("tag"), set by render.sh
 prov_mode  = "emboss";  // "emboss" | "inlay"
 prov_depth = 0.6;       // 3 layers at 0.2; use 0.8 for light text on a dark part
 prov_font  = "JetBrains Mono:style=ExtraBold";
@@ -154,9 +154,17 @@ module provenance(w, h, mode = prov_mode, depth = prov_depth, font = prov_font,
                          halign = halign, valign = "baseline");
 }
 
-// children(0): the part; children(1): its placed provenance() tag. The body
-// is cut by the tag (a flush pocket for an inlay), so the two never overlap.
-module with_provenance() {
-    if (prov_part != "tag") difference() { children(0); children(1); }
-    if (prov_part != "body") color("white") children(1);
+// children(0): the part; children(1..): its placed provenance() tag and any
+// other inlays, named by layers (one name per child, in order). The body is
+// cut by all of them (a flush pocket for an inlay), so none overlap. Each
+// layer renders on its own (prov_part = its name) so it can take its own
+// filament; render.sh writes it as out.<name>.stl. The layers must not
+// overlap each other either.
+module with_provenance(layers = ["tag"]) {
+    assert(len(layers) == $children - 1, "with_provenance: one layer name per inlay child");
+    if (prov_part == "body") echo(str("prov_layers=", prov_join(layers)));
+    if (prov_part == "all" || prov_part == "body")
+        difference() { children(0); for (i = [1 : $children - 1]) children(i); }
+    for (i = [0 : len(layers) - 1]) if (prov_part == "all" || prov_part == layers[i]) color("white") children(i + 1);
 }
+function prov_join(l, i = 0) = i >= len(l) ? "" : str(i > 0 ? "," : "", l[i], prov_join(l, i + 1));

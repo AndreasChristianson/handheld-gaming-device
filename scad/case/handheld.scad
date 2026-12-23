@@ -605,14 +605,14 @@ module charge_legend3d() let (m = prov_metrics(prov_font), pitch = (m[3] + m[4] 
                 translate([0, (len(charge_legend) - 1) / 2 * pitch - i * pitch - (m[3] - m[4]) / 2 * charge_legend_size])
                     text(charge_legend[i], size = charge_legend_size, font = prov_font, halign = "center", valign = "baseline");
 
+// between the sled magnets' push-out holes
+module base_tag3d() translate([W/2, 25.75, 0]) rotate([0, 180, 0]) provenance(w = 110, h = 22, mode = "inlay");
+
 module base_bottom()
-    with_provenance() {
+    with_provenance(["tag", "legend"]) {
         base_bottom_body();
-        union() {
-            // between the sled magnets' push-out holes
-            translate([W/2, 25.75, 0]) rotate([0, 180, 0]) provenance(w = 110, h = 22, mode = "inlay");
-            charge_legend3d();
-        }
+        base_tag3d();
+        charge_legend3d();
     }
 
 /* ================= Lid ================= */
@@ -638,7 +638,7 @@ module lid_word_clash2d() intersection() {
     }
 }
 
-module lid_inner() with_provenance() { lid_inner_body(); lid_word3d(); }
+module lid_inner() with_provenance(["spark"]) { lid_inner_body(); lid_word3d(); }
 
 module lid_inner_body() {
     difference() {
@@ -712,25 +712,28 @@ module lid_outer_body() {
     }
 }
 
-// the lid-top artwork, inlaid; the provenance tag is on the base bottom and the sled
+// 2D artwork inlaid flush into a face at height z that prints down on the bed
+module inlay_down(z) translate([0, 0, z - prov_depth]) linear_extrude(prov_depth + 0.01) children();
+
+// the lid-top artwork, one layer (and filament) per element; the provenance tag is on the
+// base bottom and the sled
 include <lid_art.scad>
-module lid_art3d()
-    translate([0, 0, lid_z1 - prov_depth]) linear_extrude(prov_depth + 0.01) lid_art2d();
+lid_art_layers = ["sun", "spark", "landscape", "bolt"];
+module lid_art3d(i) inlay_down(lid_z1) lid_art_layer2d(i);
 
-// the deck artwork (bolt + SPARK), inlaid in the base top and the sled cover
+// the deck artwork (bolt, button legend), inlaid in the base top and the sled cover
 include <deck_art.scad>
-module deck_art_top3d()
-    translate([0, 0, H_b - prov_depth]) linear_extrude(prov_depth + 0.01) deck_art_top2d();
-module deck_art_cover3d()
-    translate([0, 0, H_b - prov_depth]) linear_extrude(prov_depth + 0.01) deck_art_cover2d();
+module deck_bolt_top3d()   inlay_down(H_b) deck_bolt_top2d();
+module btn_legend3d()      inlay_down(H_b) btn_legend_top2d();
+module deck_art_cover3d()  inlay_down(H_b) deck_art_cover2d();
 
-module base_top() with_provenance() { base_top_body(); deck_art_top3d(); }
-module sled_cover() with_provenance() { sled_cover_body(); deck_art_cover3d(); }
+module base_top() with_provenance(["bolt", "buttons"]) { base_top_body(); deck_bolt_top3d(); btn_legend3d(); }
+module sled_cover() with_provenance(["bolt"]) { sled_cover_body(); deck_art_cover3d(); }
 
 module lid_outer()
-    with_provenance() {
+    with_provenance(lid_art_layers) {
         lid_outer_body();
-        lid_art3d();
+        lid_art3d(0); lid_art3d(1); lid_art3d(2); lid_art3d(3);
     }
 
 /* ================= Sled ================= */
@@ -850,7 +853,8 @@ module sled_components() { controller_placed(); at_ctl() dock_header(); motors_p
 
 if (part == "assembly") {
     color("SlateGray") base_top_body();
-    color("White") deck_art_top3d();
+    color("White") deck_bolt_top3d();
+    color("Gold") btn_legend3d();
     color("DimGray") base_bottom_body();
     translate([0, 0, sled_lift]) {
         color("DarkSlateBlue") at_ctl() sled_tray_body();
@@ -863,7 +867,7 @@ if (part == "assembly") {
         color("SlateGray") lid_inner_body();
         color("White") lid_word3d();
         color("DimGray") lid_outer_body();
-        color("White") lid_art3d();
+        for (i = [0 : 3]) color(["Orange", "White", "Magenta", "Yellow"][i]) lid_art3d(i);
         display_placed();
     }
 } else if (part == "collide") {
@@ -888,13 +892,16 @@ if (part == "assembly") {
     if (fit_i < 0 || fit_i == 11) linear_extrude(1) btn_legend_clash2d();
     // SPARK on the lid's inner face stays clear of its openings and edge
     if (fit_i < 0 || fit_i == 12) linear_extrude(1) lid_word_clash2d();
+    // inlay layers of one part never overlap: each prints in its own filament
+    if (fit_i < 0 || fit_i == 13) {
+        for (i = [0 : 3], j = [0 : 3]) if (i < j) intersection() { lid_art3d(i); lid_art3d(j); }
+        intersection() { deck_bolt_top3d(); btn_legend3d(); }
+        intersection() { base_tag3d(); charge_legend3d(); }
+    }
 } else if (part == "seat") {
     // each must render empty: support a dock half needs, minus the part that provides it
     if (seat_i == 0) difference() { dock_seat(0); at_ctl() sled_tray_body(); }
     if (seat_i == 1) difference() { dock_seat(1); base_bottom_body(); }
-} else if (prov_part == "tag" && !(part == "base_bottom" || part == "lid_outer" || part == "sled_tray" || part == "lid_inner"
-                                   || part == "base_top" || part == "sled_cover")) {
-    // untagged part: nothing in render.sh's tag pass (meshes aren't byte-identical run to run)
 } else if (part == "base_top") {
     translate([0, 0, H_b]) rotate([180, 0, 0]) base_top();
 } else if (part == "base_bottom") {

@@ -39,8 +39,6 @@ module btn_legend2d() let (m = prov_metrics(prov_font))
             text(btn_legend[i], size = btn_legend_size, font = prov_font, halign = "center", valign = "baseline");
     }
 
-module deck_art2d() { deck_bolt(); btn_legend2d(); }
-
 // the cover's openings, controller frame
 module cover_holes2d() {
     translate(ctl_stick_c) circle(d = stick_hole_d);
@@ -49,17 +47,19 @@ module cover_holes2d() {
 }
 
 // base-top share: the deck, inside its edge chamfer, clear of the bay opening
-module deck_art_top2d() intersection() {
-    deck_art2d();
+module deck_top_clip2d() {
     difference() {
         offset(delta = -art_margin) outline2d();
         at_ctl() offset(delta = bay_clr + art_bay_margin) sled2d();
     }
 }
 
+module deck_bolt_top2d() intersection() { deck_bolt(); deck_top_clip2d(); }
+module btn_legend_top2d() intersection() { btn_legend2d(); deck_top_clip2d(); }
+
 // sled-cover share, in the controller frame: inside its chamfer, clear of its openings
 module deck_art_cover2d() intersection() {
-    translate(-ctl_o) deck_art2d();
+    translate(-ctl_o) deck_bolt();
     difference() {
         offset(delta = -art_cover_margin) sled2d();
         offset(r = art_part_margin) cover_holes2d();
