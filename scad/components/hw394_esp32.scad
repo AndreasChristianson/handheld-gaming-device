@@ -30,6 +30,7 @@ esp_row_gap = 25.4;               // (est) 1" between the pin rows
 esp_pin_x0  = 8.0;                // (est) first pin from the USB edge
 esp_hdr_body_h = 2.5;
 esp_btns   = [[6.5, 5.5], [6.5, 22.8]];   // (est) EN, BOOT, inboard of the USB-C
+esp_pwr_led = [21, 13.3];         // (est, photo) red PWR LED, beside the module's USB end
 
 /* ---------- Derived ---------- */
 esp_top_h   = max(esp_usb[2], esp_mod[2]);
@@ -49,6 +50,7 @@ module hw394_esp32(plugs = true, bend = dupont_bend) {
     color("Silver") translate([esp_l - esp_mod[0], (esp_w - esp_mod[1])/2, esp_pcb_t]) cube(esp_mod);
     color("LightGray") translate([-esp_usb_over, (esp_w - esp_usb[1])/2, esp_pcb_t]) cube(esp_usb);
     color("WhiteSmoke") for (b = esp_btns) translate([b[0] - 1.5, b[1] - 1.5, esp_pcb_t]) cube([3, 3, 1.5]);
+    color("Red") translate([esp_pwr_led[0] - 0.8, esp_pwr_led[1] - 0.4, esp_pcb_t]) cube([1.6, 0.8, 0.5]);
     // headers
     for (y = esp_row_y) {
         color("Black") translate([esp_pin_x0 - 1.27, y - 1.27, -esp_hdr_body_h]) cube([esp_pins * 2.54, 2.54, esp_hdr_body_h]);

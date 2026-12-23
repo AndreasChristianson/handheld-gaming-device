@@ -79,7 +79,7 @@ tongue_post = [35, 49.5];             // cover screw column, clear of the PH2.0 
 tongue_post_z = 22;                   // tray column top / cover post bottom
 stick_hole_d = 32;    // cap sweep at full tilt (est. 20 deg about a pivot 5 mm above the PCB)
 btn_hole_d  = ctl_btn_cap_d + 1.4;
-led_window_d = 3;     // round windows over indicator LEDs (controller power, shield charge)
+led_window_d = 3;     // round windows over indicator LEDs (controller power, shield charge, ESP32 power)
 motor_d = 9.8;  motor_t = 3.8;        // coin motor incl. its tape (measured)
 motors  = [[20, 20], [70, 20]];       // controller frame, under the round ends
 // tape + wire side down; the solder tab and the wires leave at the bottom, into a trench
@@ -482,6 +482,8 @@ module base_top_cuts() {
         for (p = base_bosses) translate([p[0], p[1], plate_t]) cylinder(d = insert_d, h = 2 + insert_depth);
         // wall notches over the base bottom's cup pads
         for (p = base_bosses) if (!cup_inside(p)) translate([0, 0, plate_t - 1]) linear_extrude(base_cup_h - plate_t + 1) base_cup_pad2d(p);
+        // window in the deck over the ESP32's PWR LED (it faces up)
+        let (p = esp_xy(esp_pwr_led)) translate([p[0], p[1], esp_z0 + esp_pcb_t + 0.6]) cylinder(d = led_window_d, h = H_b);
         // ESP32 M3 pilots
         for (h = esp_holes) let (p = esp_xy(h)) translate([p[0], p[1], esp_z0]) cylinder(d = m3_pilot, h = 7);
         // buzzer pocket + grille
