@@ -6,7 +6,7 @@ A 3D-printed clamshell case (3DS-style) for a homemade ESP32 handheld:
 - **MCU:** ESP32-WROOM-32D dev board (HW-394, USB-C)
 - **Controller:** NULLLAB Mini Joystick: thumbstick + A/B/X/Y over I²C (PH2.0 connector)
 - **Power:** "18650 Battery Shield V3": one 18650 cell on a charger/boost board (micro-USB in, 5 V out)
-- **Extras:** lid switch (Omron SS-5GL), buzzer, NeoPixel status light, 2 coin vibration motors
+- **Extras:** lid switch (Omron D2F-L), buzzer, NeoPixel status light, 2 coin vibration motors
 
 The controller lives in a removable **sled**. Docked, it sits flush in the base, held by
 magnets, and a pin header in the sled plugs into a socket in the bay. Pulled out, it is a
@@ -87,12 +87,12 @@ and the sleeve and end ledges holding the female header in the base.
 | 2 | coin vibration motor 10 × 3.8 | pockets in the sled tray floor |
 | 1 | 12 × 8.5 mm buzzer | sleeve under the deck grille (left), press in past the crush ribs |
 | 1 | NeoPixel (5050) on a ~9.5 mm break-away octagon board | slot behind the window in the front wall (left): LED toward the wall, slide it up into the slot before closing the case; a post on the base bottom holds it up |
-| 1 | Omron SS-5GL | rib under the deck, back left |
+| 1 | Omron D2F-L (hinge lever, 2 A at 30 V DC); not the D2F-01L, which is rated 0.1 A | rib under the deck, back left; its lever tip goes under the plunger |
 
 ## Wiring
 
 - **Power + lid switch:** solder two wires to one of the shield's **5V / GND** pad pairs (the
-  USB-A socket stays unused). Run 5V through the SS-5GL's **C** and **NC** terminals to the
+  USB-A socket stays unused). Run 5V through the D2F-L's **COM** and **NC** terminals to the
   ESP32 **VIN** pin, and GND to an ESP32 **GND** pin. Shutting the lid presses the switch and
   opens NC, which cuts the power. Leave the shield's own slide switch **ON**; it is inside the
   case.
@@ -118,6 +118,8 @@ These come from photos or datasheet drawings, not calipers. They are marked `(es
   stick tilt (sets the 32 mm hole around it)
 - display: LCD offset along the board (`disp_lcd_x0`), header position
 - ESP32: mounting-hole positions, BOOT/EN button positions
+- lid switch: lever tip height, free and where it clicks (`d2f_tip_fp`, `d2f_tip_op`); only
+  the plunger needs reprinting when these change
 - battery shield: holder position on the board, USB-A overhang, slide-switch position,
   height of the parts on the back (the standoffs are 4 mm tall), micro-USB and charge-LED
   positions

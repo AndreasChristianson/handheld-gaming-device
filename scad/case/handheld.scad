@@ -23,13 +23,13 @@ include <../components/msp3223_display.scad>
 include <../components/mini_joystick.scad>
 include <../components/hw394_esp32.scad>
 include <../components/battery_shield.scad>
-include <../components/ss5gl_switch.scad>
+include <../components/d2f_switch.scad>
 include <../lib/provenance.scad>
 display_standalone  = false;
 joystick_standalone = false;
 esp32_standalone    = false;
 shield_standalone   = false;
-ss5gl_standalone    = false;
+d2f_standalone      = false;
 
 part       = "assembly";
 open_angle = 150;   // assembly / collide: lid angle, 0 = shut
@@ -164,9 +164,11 @@ pixel_lip_w  = pixel_min - 1.2;       // opening between the lips (overlap >= 0.
 pixel_v_pcb  = pixel_led[1] + 0.2;    // PCB front face, from the wall's inner face
 pixel_v_lip  = pixel_v_pcb + pixel_pcb_t + 0.2;
 pixel_rail   = 1.2;                   // rail wall beside the groove
-ss_x0 = 8;            // SS-5GL lever hinge end
+sw_x0 = 8;            // lid switch (D2F) lever hinge end
 plunger_d = 5;  plunger_collar_d = 8;  plunger_collar_t = 1.5;
-ss_press = 7.8;       // lever pressed to this above the hole line (OP 8.8 +- 0.8, OT 1.0)
+plunger_guide = 5;    // guide tube under the deck; the shaft slides in it and the deck hole
+sw_rest  = 9.5;       // lid open: the lever lifts the plunger until its collar meets the tube (above OP)
+sw_press = d2f_tip_op - 0.8;   // lid shut: lever tip pushed this far down, past the click by about OT
 
 /* ================= Derived ================= */
 split_y   = D - wall;            // back wall goes with the bottom/outer parts
@@ -208,11 +210,14 @@ esp_usb_xz = [esp_x1 - esp_w/2, esp_z0 + esp_pcb_t + esp_usb[2]/2];
 esp_usb_open = [13, 7.5];
 assert(esp_usb_xz[1] + esp_usb_open[1]/2 < H_b - ch - 0.3, "ESP32 USB-C opening breaks the deck edge");
 
-ss_y0 = 65.5;         // switch body side face
-ss_zh = deck_z0 - plunger_collar_t - ss_fp;           // hole line: lever tip rests on the plunger collar
-plunger_xy = [ss_x0 + ss_tip_x - 2.5, ss_y0 + ss_t/2];
-plunger_len = H_b - (ss_zh + ss_press);              // shaft + collar
-plunger_free = ss_fp - ss_press;                      // proud of the deck with the lid open
+sw_y0 = 66.1;         // switch body side face (the rib is on its far side)
+sw_zh = deck_z0 - plunger_guide - plunger_collar_t - sw_rest;   // hole line
+plunger_xy = [sw_x0 + d2f_tip_x - 1.2, sw_y0 + d2f_t/2];          // its foot covers the lever tip
+plunger_len = H_b - (sw_zh + sw_press);              // shaft + collar
+plunger_free = sw_rest - sw_press;                    // proud of the deck with the lid open
+plunger_guide_z0 = sw_zh + sw_rest + plunger_collar_t;
+assert(sw_rest > d2f_tip_op + 1, "lid switch would click with the lid open");
+assert(sw_press > d2f_body_top + d2f_lever_t + 0.5, "plunger pushes the lever into the switch body");
 
 scr_x0 = stick_xy[0] + cup_d/2 + cup_wall + 0.3 + 1.2 + 0.2;   // display PCB, far edge
 scr_y1 = D/2 + disp_pcb_w/2;                                   // display Y = 0 edge maps here
@@ -337,8 +342,9 @@ module esp32_placed() translate([esp_x1, esp_y0, esp_z0]) rotate([0, 0, 90]) hw3
 
 module shield_placed() translate(shield_o) battery_shield();
 
-module ss5gl_placed(pressed = false)
-    translate([ss_x0, ss_y0, ss_zh]) ss5gl(pressed ? ss_press : undef);
+// free: the lever holds the plunger against its guide tube
+module switch_placed(pressed = false)
+    translate([sw_x0, sw_y0, sw_zh]) d2f(pressed ? sw_press : sw_rest);
 
 // crushed: the diameter after the press-fit ribs are shaved (for the fit check)
 module buzzer_placed(crushed = false) color("#111") translate([buzzer_c[0], buzzer_c[1], deck_z0 - buzzer_h])
@@ -463,9 +469,10 @@ module base_top_features() {
             translate([buzzer_c[0], buzzer_c[1], deck_z0 - buzzer_h - 0.5]) cylinder(d = buzzer_d + 2.8, h = buzzer_h + 0.5 + 0.01);
             // NeoPixel slot on the front wall
             pixel_slot();
-            // lid switch rib, plunger guide boss
-            // runs out to the left wall (0.5 mm into it) for stiffness
-            box([wall - 0.5, ss_y0 + ss_t, ss_zh - 5], [ss_x0 + ss_l + 2, ss_y0 + ss_t + 1.8, deck_z0 + 0.01]);
+            // lid switch rib, runs out to the left wall (0.5 mm into it) for stiffness
+            box([wall - 0.5, sw_y0 + d2f_t, sw_zh - 3.5], [sw_x0 + d2f_l + 2, sw_y0 + d2f_t + 1.8, deck_z0 + 0.01]);
+            // plunger guide tube, merged into the rib
+            translate([plunger_xy[0], plunger_xy[1], plunger_guide_z0]) cylinder(d = plunger_d + 0.4 + 2.4, h = deck_z0 - plunger_guide_z0 + 0.01);
             // lid magnet bosses
             for (p = lid_mags) translate([p[0], p[1], deck_z0 - 1.5]) cylinder(d = lmag_d + 3, h = 1.51);
 }
@@ -492,10 +499,11 @@ module base_top_cuts() {
             translate([buzzer_c[0] + r*cos(a), buzzer_c[1] + r*sin(a), deck_z0 - 1]) cylinder(d = 1.6, h = deck_t + 2);
         // NeoPixel window
         translate([pixel_c[0], -1, pixel_c[1]]) rotate([-90, 0, 0]) cylinder(d = pixel_window_d, h = wall + 2);
-        // lid switch: M2 pilots through the rib, plunger hole
-        for (x = ss_hole_xs) translate([ss_x0 + x, ss_y0 + ss_t - 0.01, ss_zh]) rotate([-90, 0, 0]) cylinder(d = m2_pilot, h = 3);
-        translate([plunger_xy[0], plunger_xy[1], deck_z0 - 1]) cylinder(d = plunger_d + 0.4, h = deck_t + 2);
-        translate([plunger_xy[0], plunger_xy[1], H_b - plunger_len - 0.5]) cylinder(d = plunger_collar_d + 0.8, h = plunger_len);
+        // lid switch: M2 pilots through the rib, plunger bore through the tube and deck,
+        // room for the collar's travel where it passes the rib
+        for (x = d2f_hole_xs) translate([sw_x0 + x, sw_y0 + d2f_t - 0.01, sw_zh]) rotate([-90, 0, 0]) cylinder(d = m2_pilot, h = 3);
+        translate([plunger_xy[0], plunger_xy[1], plunger_guide_z0 - 0.01]) cylinder(d = plunger_d + 0.4, h = H_b);
+        translate([plunger_xy[0], plunger_xy[1], sw_zh + sw_press - 0.5]) cylinder(d = plunger_collar_d + 0.8, h = plunger_guide_z0 - (sw_zh + sw_press - 0.5));
         // lid magnets
         for (p = lid_mags) translate([p[0], p[1], H_b - lmag_t - 0.2]) press_pocket(lmag_d, 2);
         // hinge: lid knuckles + the base knuckles (they belong to the bottom part)
@@ -810,7 +818,7 @@ module base_parts() { base_top_body(); base_bottom_body(); }
 module lid_parts()  { lid_inner(); lid_outer_body(); }
 
 module components_base(crushed = false) {
-    esp32_placed(); shield_placed(); ss5gl_placed(); buzzer_placed(crushed); pixel_placed(); at_ctl() dock_socket();
+    esp32_placed(); shield_placed(); switch_placed(); buzzer_placed(crushed); pixel_placed(); at_ctl() dock_socket();
 }
 
 // coin motors upside down in their floor pockets: tab at the bottom, wires bending up at its end
@@ -862,6 +870,13 @@ if (part == "assembly") {
     if (fit_i < 0 || fit_i == 10) intersection() { sled_components(); components_base(); }
     // the deck bolt runs clear of the sled cover's openings
     if (fit_i < 0 || fit_i == 11) linear_extrude(1) deck_art_clash2d();
+    // lid open: plunger up against its guide tube
+    if (fit_i < 0 || fit_i == 12) intersection() { base_parts(); translate([0, 0, plunger_free]) plunger(); }
+    // the plunger meets the lever only at the tip, open and shut
+    if (fit_i < 0 || fit_i == 13) {
+        intersection() { translate([0, 0, plunger_free + 0.01]) plunger(); switch_placed(); }
+        intersection() { translate([0, 0, 0.01]) plunger(); switch_placed(pressed = true); }
+    }
 } else if (part == "seat") {
     // each must render empty: support a dock half needs, minus the part that provides it
     if (seat_i == 0) difference() { dock_seat(0); at_ctl() sled_tray_body(); }
