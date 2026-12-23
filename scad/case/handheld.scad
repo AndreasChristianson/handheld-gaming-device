@@ -61,9 +61,11 @@ insert_depth = 6;  // 4 mm insert + room for melt
 m3_pilot  = 2.6;   // M3 machine screw cutting its own thread in plastic
 // M4 (controller PCB holes)
 m4_clear  = 4.5;
-m4_head_d = 8.2;
+m4_head_d = 7.6;        // 7.0 socket head; inside the 8 mm standoffs over the recess
+m4_head_h = 4.0;        // socket head; the recess was 3.2 (the M3's) and the heads stuck out
+m4_recess = m4_head_h + 0.3;
 m4_insert_d = 5.6;      // heat-set pilot for 6.3 mm OD M4 inserts
-m4_insert_depth = 7;
+m4_insert_depth = 8;    // <= 6 mm insert + the M4 x 12's tip past it
 
 // controller + sled
 btn_recess  = 0.3;    // button tops below the deck
@@ -768,6 +770,8 @@ module sled_tray_body() {
                 }
                 offset(delta = -sled_wall + 0.01) sled2d();
             }
+            // as wide as the PCB's clear zone (r 4) allows, wider than the head recess under them:
+            // the recess ceiling is the standoff, not a 0.1 mm floor skin
             for (x = ctl_hole_xs) translate([x, ctl_hole_y, sled_z0 + sled_floor_t - 0.01]) cylinder(d = 8, h = sled_standoff + 0.01);
             translate([tongue_post[0], tongue_post[1], sled_z0 + 1]) cylinder(d = tongue_post_d, h = tongue_post_z - sled_z0 - 1);
             // dock pocket walls + header plate
@@ -782,7 +786,7 @@ module sled_tray_body() {
         // all from below into inserts in the cover: M4 through the PCB holes, M3 up the tongue column
         for (x = ctl_hole_xs) translate([x, ctl_hole_y, sled_z0 - 1]) {
             cylinder(d = m4_clear, h = 30);
-            cylinder(d = m4_head_d, h = 1 + 3.2);
+            cylinder(d = m4_head_d, h = 1 + m4_recess);
         }
         translate([tongue_post[0], tongue_post[1], sled_z0 - 1]) {
             cylinder(d = m3_clear, h = 30);
@@ -830,10 +834,12 @@ module sled_cover_body() {
                 translate([0, 0, sled_z0]) linear_extrude(H_b) offset(delta = -sled_wall - 0.1) sled2d();
             }
         }
-        // the stick-end post sits at the stick opening's edge: full round around the insert, trimmed
-        // to the opening above it so the opening stays a clean round hole
-        translate([ctl_stick_c[0], ctl_stick_c[1], ctl_z0 + ctl_pcb_t + m4_insert_depth]) cylinder(d = stick_hole_d, h = 10);
-        translate([ctl_stick_c[0], ctl_stick_c[1], cover_z0 - 3]) cylinder(d = stick_hole_d, h = 10);
+        // the stick-end post sits at the stick opening's edge: full round around the insert up to
+        // 0.8 over its bore, trimmed to the opening above that
+        difference() {
+            translate([ctl_stick_c[0], ctl_stick_c[1], cover_z0 - 3]) cylinder(d = stick_hole_d, h = 10);
+            for (x = ctl_hole_xs) translate([x, ctl_hole_y, 0]) cylinder(d = 8.5, h = ctl_z0 + ctl_pcb_t + m4_insert_depth + 0.8);
+        }
         for (p = btn_hole_pos) translate([p[0], p[1], cover_z0 - 3]) cylinder(d = btn_hole_d, h = 10);
         // window over the controller's power LED
         translate([ctl_pwr_led[0], ctl_pwr_led[1], cover_z0 - 3]) cylinder(d = led_window_d, h = 10);
