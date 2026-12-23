@@ -8,7 +8,8 @@ A 3D-printed clamshell case (3DS-style) for a homemade ESP32 handheld:
 - **Power:** "18650 Battery Shield V3": one 18650 cell on a charger/boost board (micro-USB in, 5 V out)
 - **Extras:** power switch (KCD1 round rocker), buzzer, NeoPixel status light, 2 coin vibration motors
 
-The controller lives in a removable **sled**. Docked, it sits flush in the base, held by
+The controller lives in a removable **sled**. Docked, it sits 3 mm below the deck (the button
+caps stand proud of its cover), held by
 magnets, and a pin header in the sled plugs into a socket in the bay. Pulled out, it is a
 small wired gamepad on a 6-wire Dupont extension.
 

@@ -42,7 +42,7 @@ module btn_legend2d() let (m = prov_metrics(prov_font))
 // the cover's openings, controller frame
 module cover_holes2d() {
     translate(ctl_stick_c) circle(d = stick_hole_d);
-    for (p = ctl_btn_pos) translate(p) circle(d = btn_hole_d);
+    for (p = btn_hole_pos) translate(p) circle(d = btn_hole_d);
     translate(ctl_pwr_led) circle(d = led_window_d);
 }
 

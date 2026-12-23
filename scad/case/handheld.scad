@@ -73,11 +73,15 @@ bay_clr     = 0.3;    // sled to bay
 sled_floor_t = 4.4;
 sled_standoff = 3.0;  // PCB bottom above the tray floor (back parts are 2.5)
 cover_t     = 2.0;
+cover_drop  = 3.0;    // cover top below the deck: the button caps stand this much proud of it
 tongue      = [[30, 38], [70, 54]];   // controller frame: houses the plug and dock header
 tongue_post = [35, 49.5];             // cover screw column, clear of the PH2.0 plug
-tongue_post_z = 22;                   // tray column top / cover post bottom
-stick_hole_d = 32;    // cap sweep at full tilt (est. 20 deg about a pivot 5 mm above the PCB)
+tongue_post_z = H_b - cover_drop - cover_t - 8;   // tray column top / cover post bottom
+stick_hole_d = 26;    // printed at 32 (the est. full-tilt sweep): 3 mm a side too big
 btn_hole_d  = ctl_btn_cap_d + 1.4;
+btn_hole_in = 0.25;   // holes this much toward the diamond centre (printed on ctl_btn_r: too far out)
+btn_hole_pos = [for (p = ctl_btn_pos) p + btn_hole_in * (ctl_btn_c - p) / norm(ctl_btn_c - p)];
+motor_wire_notch = [52, 4];           // controller frame: X centre, width of the gap in the PCB ledge
 led_window_d = 3;     // round windows over indicator LEDs (controller power, shield charge, ESP32 power)
 motor_d = 9.8;  motor_t = 3.8;        // coin motor incl. its tape (measured)
 motors  = [[20, 20], [70, 20]];       // controller frame, under the round ends
@@ -116,7 +120,8 @@ sock_h      = 8.5;
 sock_wall   = 1.0;
 sock_clr    = 0.1;
 dock_plate_t = 1.0;
-hdr_well_h  = 1.5;                    // locating wall around the header plastic
+hdr_well_h  = 2.5;                    // locating wall around the header plastic
+hdr_well_clr = 0.15;                  // well over the header plastic: printed at 0.3, loose
 
 // lid magnets (5 x 1.5)
 lmag_d = 5;  lmag_t = 1.5;
@@ -185,7 +190,7 @@ lid_split = lid_z1 - lid_plate_t;
 ctl_o   = [W/2 - ctl_len/2, 5.7];
 ctl_z0  = H_b - btn_recess - ctl_btn_top_z;   // controller PCB bottom
 sled_z0 = ctl_z0 - sled_standoff - sled_floor_t;
-cover_z0 = H_b - cover_t;
+cover_z0 = H_b - cover_drop - cover_t;
 stick_xy = ctl_o + ctl_stick_c;
 
 dock_pocket_top = sled_z0 + 6.1;
@@ -402,7 +407,7 @@ module dock_socket() translate([dock_c[0], dock_c[1], sock_z0]) {
 // Material the dock halves need to stay put. part="seat" renders each region minus its part
 // and must come out empty, so the shelf, well, sleeve and ledges can't be dropped unnoticed.
 //   0: sled tray: shelf under the header strip (beside the pin slot) and the well around it;
-//      docking pushes the header up, so it is glued into the well
+//      docking pushes the header up; the well grips it
 //   1: base bottom: ledges under the socket ends and the sleeve around it; docking pushes
 //      the socket down onto the ledges
 module dock_seat(i) at_ctl() translate([dock_c[0], dock_c[1], 0]) {
@@ -725,7 +730,7 @@ module lid_art3d(i) inlay_down(lid_z1) lid_art_layer2d(i);
 include <deck_art.scad>
 module deck_bolt_top3d()   inlay_down(H_b) deck_bolt_top2d();
 module btn_legend3d()      inlay_down(H_b) btn_legend_top2d();
-module deck_art_cover3d()  inlay_down(H_b) deck_art_cover2d();
+module deck_art_cover3d()  inlay_down(cover_z0 + cover_t) deck_art_cover2d();
 
 module base_top() with_provenance(["bolt", "buttons"]) { base_top_body(); deck_bolt_top3d(); btn_legend3d(); }
 module sled_cover() with_provenance(["bolt"]) { sled_cover_body(); deck_art_cover3d(); }
@@ -755,6 +760,8 @@ module sled_tray_body() {
                     offset(delta = -0.8) ctl_outline2d();
                     // gap for the 1x4 header on the PCB's back
                     translate([ctl_hdr_x, ctl_w]) square([ctl_hdr[0] + 1, 2 * (ctl_hdr[1] + 0.5)], center = true);
+                    // gap for the coin motors' wires: under the PCB, out to the dock header in the tongue
+                    translate([motor_wire_notch[0], ctl_w]) square([motor_wire_notch[1], 4], center = true);
                 }
                 offset(delta = -sled_wall + 0.01) sled2d();
             }
@@ -763,10 +770,10 @@ module sled_tray_body() {
             // dock pocket walls + header plate
             translate([dock_c[0], dock_c[1], (sled_z0 + hdr_z0)/2])
                 cube([dock_pocket[0] + 2.4, dock_pocket[1] + 2.4, hdr_z0 - sled_z0], center = true);
-            // well that locates the header's plastic strip; glue it in
+            // well that grips the header's plastic strip
             translate([dock_c[0], dock_c[1], hdr_z0 - 0.01]) linear_extrude(hdr_well_h + 0.01) difference() {
-                square([hdr_len + 0.3 + 1.6, hdr_body + 0.3 + 1.6], center = true);
-                square([hdr_len + 0.3, hdr_body + 0.3], center = true);
+                square([hdr_len + hdr_well_clr + 1.6, hdr_body + hdr_well_clr + 1.6], center = true);
+                square([hdr_len + hdr_well_clr, hdr_body + hdr_well_clr], center = true);
             }
         }
         // all from below into inserts in the cover: M4 through the PCB holes, M3 up the tongue column
@@ -824,7 +831,7 @@ module sled_cover_body() {
         // to the opening above it so the opening stays a clean round hole
         translate([ctl_stick_c[0], ctl_stick_c[1], ctl_z0 + ctl_pcb_t + m4_insert_depth]) cylinder(d = stick_hole_d, h = 10);
         translate([ctl_stick_c[0], ctl_stick_c[1], cover_z0 - 3]) cylinder(d = stick_hole_d, h = 10);
-        for (p = ctl_btn_pos) translate([p[0], p[1], cover_z0 - 3]) cylinder(d = btn_hole_d, h = 10);
+        for (p = btn_hole_pos) translate([p[0], p[1], cover_z0 - 3]) cylinder(d = btn_hole_d, h = 10);
         // window over the controller's power LED
         translate([ctl_pwr_led[0], ctl_pwr_led[1], cover_z0 - 3]) cylinder(d = led_window_d, h = 10);
         for (x = ctl_hole_xs) translate([x, ctl_hole_y, ctl_z0 + ctl_pcb_t - 0.01]) cylinder(d = m4_insert_d, h = m4_insert_depth);
