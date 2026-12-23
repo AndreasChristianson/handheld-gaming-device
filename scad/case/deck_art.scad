@@ -44,12 +44,36 @@ module deck_art_top2d() intersection() {
     }
 }
 
+// button labels on the sled cover, clockwise from 12 o'clock (+Y). The holes leave no room
+// beside a button toward the cover's edge, so each label sits in the gap 45 deg clockwise of
+// its button. Same face and size as the charge legend: 3-line strokes.
+btn_labels = [["A", 90], ["B", 0], ["C", -90], ["D", 180]];   // label, button direction
+btn_label_r = 17;
+btn_label_size = charge_legend_size;
+module btn_labels2d() let (m = prov_metrics(prov_font))
+    for (l = btn_labels) translate(ctl_btn_c + btn_label_r * [cos(l[1] - 45), sin(l[1] - 45)])
+        translate([0, -(m[3] - m[4]) / 2 * btn_label_size])
+            text(l[0], size = btn_label_size, font = prov_font, halign = "center", valign = "baseline");
+
 // sled-cover share, in the controller frame: inside its chamfer, clear of its openings
-module deck_art_cover2d() intersection() {
-    translate(-ctl_o) deck_art2d();
-    difference() {
-        offset(delta = -art_cover_margin) sled2d();
+module deck_art_cover2d() {
+    intersection() {
+        translate(-ctl_o) deck_art2d();
+        difference() {
+            offset(delta = -art_cover_margin) sled2d();
+            offset(r = art_part_margin) cover_holes2d();
+        }
+    }
+    btn_labels2d();
+}
+
+// must stay empty: the labels inside the cover's chamfer, clear of its openings and the bolt
+module btn_labels_clash2d() intersection() {
+    btn_labels2d();
+    union() {
         offset(r = art_part_margin) cover_holes2d();
+        offset(r = art_part_margin) translate(-ctl_o) deck_bolt();
+        difference() { offset(delta = 5) sled2d(); offset(delta = -art_cover_margin) sled2d(); }
     }
 }
 

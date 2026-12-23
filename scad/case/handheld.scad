@@ -92,6 +92,8 @@ sled_mags = [[20, 7], [20, 33], [70, 7], [70, 33]];
 mag_recess = 0.6;                     // sled magnets sit this far up: softer pull
 press_clr = 0.2;                      // press-fit pocket over the part diameter
 press_rib = 0.15;                     // crush ribs reach this far inside the part diameter
+mag_push_d = 1.5;                     // hole behind each magnet: push a wrong-way magnet back out
+sled_round = 2.5;                     // sled tray's bottom edge radius
 
 // press-fit pocket (magnets, buzzer): a loose bore with 3 crush ribs the part shaves to size
 module press_pocket(d, h) difference() {
@@ -489,6 +491,7 @@ module base_top_cuts() {
         translate([pwr_c[0], pwr_c[1], deck_z0 - 1]) rotate(90) linear_extrude(deck_t + 2) kcd1_cutout2d(pwr_clr);
         // lid magnets
         for (p = lid_mags) translate([p[0], p[1], H_b - lmag_t - 0.2]) press_pocket(lmag_d, 2);
+        for (p = lid_mags) translate([p[0], p[1], deck_z0 - 2]) cylinder(d = mag_push_d, h = 3);
         // hinge: lid knuckles + the base knuckles (they belong to the bottom part)
         knuckle_cut("L", kn_clr);
         knuckle_bodies("B", -1, grow = 0.2);
@@ -572,6 +575,7 @@ module base_bottom_body() {
         }
         // sled magnets
         for (m = sled_mags) at_ctl() translate([m[0], m[1], sled_z0 - mag_t - 0.1]) press_pocket(mag_d, mag_t + 1);
+        for (m = sled_mags) at_ctl() translate([m[0], m[1], -1]) cylinder(d = mag_push_d, h = sled_z0);
         // sleeve: wire exit at the bottom, socket ledges at the ends stay
         at_ctl() translate([dock_c[0] - hdr_len/2 + 0.7, dock_c[1] - 5, plate_t - 0.01]) cube([hdr_len - 1.4, 10, sock_z0 - plate_t + 0.02]);
     }
@@ -593,7 +597,8 @@ module base_bottom()
     with_provenance() {
         base_bottom_body();
         union() {
-            translate([W/2, 34, 0]) rotate([0, 180, 0]) provenance(w = 110, h = 26, mode = "inlay");
+            // between the sled magnets' push-out holes
+            translate([W/2, 25.75, 0]) rotate([0, 180, 0]) provenance(w = 110, h = 22, mode = "inlay");
             charge_legend3d();
         }
     }
@@ -635,6 +640,7 @@ module lid_inner() {
         translate([win_c[0] - win[0]/2, win_c[1] - win[1]/2, H_b - 1]) cube([win[0], win[1], lid_skin + 2]);
         for (p = lid_bosses) translate([p[0], p[1], lid_split - 2 - insert_depth]) cylinder(d = insert_d, h = insert_depth + 1);
         for (p = lid_mags) translate([p[0], p[1], H_b - 0.01]) press_pocket(lmag_d, lmag_t + 0.2);
+        for (p = lid_mags) translate([p[0], p[1], H_b + 1]) cylinder(d = mag_push_d, h = lid_skin + 2);
         // hinge
         knuckle_cut("B", kn_clr);
         knuckle_bodies("L", 1, grow = 0.2);
@@ -703,9 +709,12 @@ module lid_outer()
 module sled_tray_body() {
     difference() {
         union() {
-            // floor + walls up to the cover
+            // floor + walls up to the cover; the bottom edge rounded in 0.2 mm steps (the
+            // outline is concave, so no hull)
             difference() {
-                translate([0, 0, sled_z0]) linear_extrude(cover_z0 - sled_z0) sled2d();
+                for (z = [0 : 0.2 : sled_round]) let (r = sled_round, zm = min(z + 0.1, r))
+                    translate([0, 0, sled_z0 + z]) linear_extrude(cover_z0 - sled_z0 - z)
+                        offset(delta = -(r - sqrt(r*r - (r - zm)*(r - zm)))) sled2d();
                 translate([0, 0, sled_z0 + sled_floor_t]) linear_extrude(H_b) offset(delta = -sled_wall) sled2d();
             }
             // PCB edge ledge + standoffs at the holes
@@ -746,6 +755,7 @@ module sled_tray_body() {
                 cube([motor_d/2 + motor_tab[0] + motor_bend, motor_tab[1] + 1, motor_t + 1]);
         }
         for (m = sled_mags) translate([m[0], m[1], sled_z0 - 1]) press_pocket(mag_d, 1 + mag_t + mag_recess);
+        for (m = sled_mags) translate([m[0], m[1], sled_z0 + 1]) cylinder(d = mag_push_d, h = sled_floor_t);
         // dock: pocket for the base sleeve, slot for the header pins
         translate([dock_c[0], dock_c[1], sled_z0 - 1]) linear_extrude(dock_pocket_top - sled_z0 + 1) square(dock_pocket, center = true);
         hull() {   // lead-in chamfer
@@ -846,6 +856,8 @@ if (part == "assembly") {
     if (fit_i < 0 || fit_i == 9) intersection() { sled_components(); components_base(); }
     // the deck bolt runs clear of the sled cover's openings
     if (fit_i < 0 || fit_i == 10) linear_extrude(1) deck_art_clash2d();
+    // the button labels stay clear of the cover's openings and the bolt
+    if (fit_i < 0 || fit_i == 11) linear_extrude(1) btn_labels_clash2d();
 } else if (part == "seat") {
     // each must render empty: support a dock half needs, minus the part that provides it
     if (seat_i == 0) difference() { dock_seat(0); at_ctl() sled_tray_body(); }
