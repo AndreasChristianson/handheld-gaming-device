@@ -75,7 +75,10 @@ sled_standoff = 3.0;  // PCB bottom above the tray floor (back parts are 2.5)
 cover_t     = 2.0;
 cover_drop  = 3.0;    // cover top below the deck: the button caps stand this much proud of it
 tongue      = [[30, 38], [70, 54]];   // controller frame: houses the plug and dock header
-tongue_post = [35, 49.5];             // cover screw column, clear of the PH2.0 plug
+tongue_post_d = 6.5;                  // cover screw column (tray: M3 clearance, cover: insert)
+// full round inside the tray walls (clear of the cover lip's outer face), clear of the PH2.0 plug
+tongue_post = [tongue[0][0] + sled_wall + 0.2 + tongue_post_d/2 + 0.3,
+               tongue[1][1] - sled_wall - 0.2 - tongue_post_d/2 - 0.3];
 tongue_post_z = H_b - cover_drop - cover_t - 8;   // tray column top / cover post bottom
 stick_hole_d = 26;    // printed at 32 (the est. full-tilt sweep): 3 mm a side too big
 btn_hole_d  = ctl_btn_cap_d + 1.4;
@@ -766,7 +769,7 @@ module sled_tray_body() {
                 offset(delta = -sled_wall + 0.01) sled2d();
             }
             for (x = ctl_hole_xs) translate([x, ctl_hole_y, sled_z0 + sled_floor_t - 0.01]) cylinder(d = 8, h = sled_standoff + 0.01);
-            translate([tongue_post[0], tongue_post[1], sled_z0 + 1]) cylinder(d = 6.5, h = tongue_post_z - sled_z0 - 1);
+            translate([tongue_post[0], tongue_post[1], sled_z0 + 1]) cylinder(d = tongue_post_d, h = tongue_post_z - sled_z0 - 1);
             // dock pocket walls + header plate
             translate([dock_c[0], dock_c[1], (sled_z0 + hdr_z0)/2])
                 cube([dock_pocket[0] + 2.4, dock_pocket[1] + 2.4, hdr_z0 - sled_z0], center = true);
@@ -822,7 +825,7 @@ module sled_cover_body() {
             intersection() {
                 union() {
                     for (x = ctl_hole_xs) translate([x, ctl_hole_y, ctl_z0 + ctl_pcb_t]) cylinder(d = 8.5, h = cover_z0 - ctl_z0 - ctl_pcb_t + 0.01);
-                    translate([tongue_post[0], tongue_post[1], tongue_post_z + 0.1]) cylinder(d = 6.5, h = cover_z0 - tongue_post_z - 0.1 + 0.01);
+                    translate([tongue_post[0], tongue_post[1], tongue_post_z + 0.1]) cylinder(d = tongue_post_d, h = cover_z0 - tongue_post_z - 0.1 + 0.01);
                 }
                 translate([0, 0, sled_z0]) linear_extrude(H_b) offset(delta = -sled_wall - 0.1) sled2d();
             }
